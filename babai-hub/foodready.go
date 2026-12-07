@@ -231,7 +231,7 @@ func markCode(code string, now time.Time) ScanResult {
 		return ScanResult{Msg: "No preparing order ending " + tail, Last4: tail}
 	}
 	first := matched[0]
-	res := ScanResult{Brand: brandOf(first), Order: first.POID, Last4: last4Of(first.POID), Slot: slotForKot(first.ID, first.POID)}
+	res := ScanResult{Brand: brandOf(first), Order: first.POID, Last4: last4Of(first.POID)} // 4.22: no slot
 	if byKot {
 		res.Brand, res.Last4 = scanKind(first), kotNumber(first)
 	}

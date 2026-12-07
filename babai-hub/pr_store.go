@@ -103,7 +103,7 @@ type Job struct {
 	CreatedAt     string        `json:"createdAt"`
 	Source        string        `json:"source"`
 	Bytes         int           `json:"bytes"`
-	Status        string        `json:"status"` // reading, queued, sending, sent, uncertain
+	Status        string        `json:"status"` // reading, queued, sending, sent, uncertain, waiting, cleared
 	Attempts      int           `json:"attempts"`
 	Customization Customization `json:"customization"`
 	Metadata      *ReceiptMeta  `json:"metadata,omitempty"`
@@ -127,9 +127,10 @@ type Job struct {
 	OCR       string     `json:"ocr,omitempty"`     // what OCR read (order id), for checking
 	ReadyAt   int64      `json:"readyAt,omitempty"` // Food ready on the Dispatch screen (prints not in Petpooja's list)
 	ReadyBy   string     `json:"readyBy,omitempty"`
-	OTP       string     `json:"otp,omitempty"`     // the rider's OTP / delivery passcode (the Console's slips)
-	OTPName   string     `json:"otpName,omitempty"` // "OTP" / "Delivery Passcode"
-	Tags      []string   `json:"tags,omitempty"`    // "[BOLT-Urgent Order]" from Petpooja's slip
+	OTP       string     `json:"otp,omitempty"`       // the rider's OTP / delivery passcode (the Console's slips)
+	WaitSince int64      `json:"waitSince,omitempty"` // 4.22: no printer took it: waiting since (ms)
+	OTPName   string     `json:"otpName,omitempty"`   // "OTP" / "Delivery Passcode"
+	Tags      []string   `json:"tags,omitempty"`      // "[BOLT-Urgent Order]" from Petpooja's slip
 
 	slipBrand string // what the slip says it is (while its order is looked for)
 }

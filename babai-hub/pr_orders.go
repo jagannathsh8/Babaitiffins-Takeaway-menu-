@@ -233,23 +233,37 @@ func updateJobsFromKots(kots []Kot, now time.Time) {
 
 // orderPrinted: a print was matched to this KOT.
 func orderPrinted(k *Kot, j *Job) {
+	// 4.22: Petpooja's slip never replaces the Console's slip on the order (the cause of "not
+	// printed" on orders that printed: both arrive in the same moment).
+	prMu.Lock()
+	src, tok, id := j.Source, j.Token, j.ID
+	prMu.Unlock()
+	if src != "console" && consoleJobFor(k.ID) != nil {
+		return
+	}
 	ordMu.Lock()
 	defer ordMu.Unlock()
 	loadOrdersLocked()
 	o := recFor(k, time.Now())
-	o.Token, o.JobID = j.Token, j.ID
+	if src != "console" && o.Token > 0 && tok == 0 {
+		return
+	}
+	o.Token, o.JobID = tok, id
 	ordDirty = true
 }
 
 func notePrinted(kot int64, j *Job) {
+	prMu.Lock()
+	sent, ms := j.Status == "sent", j.PrintMs
+	prMu.Unlock()
 	ordMu.Lock()
 	defer ordMu.Unlock()
 	if o := orders[kot]; o != nil {
-		if o.Printed == 0 && j.Status == "sent" {
+		if o.Printed == 0 && sent {
 			o.Printed = time.Now().UnixMilli()
 		}
 		if o.PrintMs == 0 {
-			o.PrintMs = j.PrintMs
+			o.PrintMs = ms
 		}
 		ordDirty = true
 	}

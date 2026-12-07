@@ -278,6 +278,24 @@ func (c *slipCanvas) idLine(prefix, id string) {
 	c.y += asc + desc + 4
 }
 
+// orderHead: an online order's top (4.22): its last 4 digits very big, the channel under them,
+// then a thick line. Staff and riders match the order by these 4 digits (screens show the same).
+func (c *slipCanvas) orderHead(orderID, brand string) {
+	l4 := digitsOnly(orderID)
+	if len(l4) > 4 {
+		l4 = l4[len(l4)-4:]
+	}
+	if l4 != "" {
+		c.text(l4, "b", 120, "c", false, 0)
+	}
+	if brand != "" {
+		c.text(strings.ToUpper(brand), "b", 64, "c", false, 0)
+	}
+	c.y += 4
+	c.rect(0, c.y, c.w, c.y+4, 4)
+	c.y += 14
+}
+
 // slotLine: "SLOT 14" on one line at the top, the number big.
 func (c *slipCanvas) slotLine(label string, n int, big float64) {
 	fl, fn := c.face("b", 40), c.face("b", big)
@@ -370,7 +388,13 @@ const slipInk = 160
 func slipMargin(w int) int { return w * 24 / 576 } // 24 dots (3 mm) on 80 mm, 16 on 58 mm
 
 // renderSlip draws the slip on paper w dots wide, with a margin each side.
+// One slip is drawn at a time: the font faces are shared and not safe to use from two
+// goroutines at once (4.22: two slips drawn together could crash the Console in a rush).
+var renderMu sync.Mutex
+
 func renderSlip(d slipData, w int) *image.Gray {
+	renderMu.Lock()
+	defer renderMu.Unlock()
 	m := slipMargin(w)
 	inner := drawSlip(d, w-2*m)
 	out := image.NewGray(image.Rect(0, 0, w, inner.Bounds().Dy()+16))
@@ -441,12 +465,8 @@ func drawSlip(d slipData, w int) *image.Gray {
 		c.text("CANCELLED", "b", 64, "c", true, 0)
 	}
 	token := d.OrderID == "" && d.Label != "SLOT" // pick up / dine in / self service: the KOT number is the token
-	if d.Token > 0 && !token {
-		big := 110.0
-		if w < 500 {
-			big = 96 / c.scale // the number stays large on 58 mm
-		}
-		c.slotLine(d.Label, d.Token, big)
+	if !token {                                   // online (4.22): the order's last 4 digits, then the channel, both big; no slot
+		c.orderHead(d.OrderID, d.Brand)
 	}
 	if d.Station != "" {
 		c.text(strings.ToUpper(d.Station), "b", 40, "c", false, 0)

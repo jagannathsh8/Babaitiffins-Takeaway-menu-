@@ -43,7 +43,7 @@ func TestScanMarksFoodReady(t *testing.T) {
 
 	// the KOT barcode with the platform order ID
 	r := markFromScan("a1", "250787919580744", "Counter phone", "wifi")
-	if !r.OK || r.N != 1 || r.Brand != "Swiggy" || r.Last4 != "0744" || r.Slot != "40" {
+	if !r.OK || r.N != 1 || r.Brand != "Swiggy" || r.Last4 != "0744" || r.Slot != "" { // 4.22: no slot
 		t.Fatalf("scan result %+v", r)
 	}
 	pp.mu.Lock()
@@ -235,11 +235,11 @@ func TestBridgeAndRiderFeed(t *testing.T) {
 	for _, o := range feed.Orders {
 		switch o.ID {
 		case 501:
-			if o.Ready != 1 || o.ReadyAt == 0 || o.Slot != "40" || o.Platform != "Swiggy" || o.Items[0] != "1 × Masala Dosa" {
+			if o.Ready != 1 || o.ReadyAt == 0 || o.Slot != "" || o.Platform != "Swiggy" || o.Items[0] != "1 × Masala Dosa" {
 				t.Fatalf("ready order %+v", o)
 			}
 		case 502:
-			if o.Ready != 0 || o.Slot != "7" {
+			if o.Ready != 0 || o.Slot != "" {
 				t.Fatalf("preparing order %+v", o)
 			}
 		}

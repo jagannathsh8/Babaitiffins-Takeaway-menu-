@@ -131,18 +131,21 @@ func channelBlocked(c DirectCfg, k Kot) bool {
 }
 
 const (
-	directBackupWait = 10 * time.Second // "both": Petpooja's slip waits this long for the Console's
-	directReprintGap = 2 * time.Minute  // Petpooja's slip this long after the Console's: a reprint
-	directNewWithin  = 5 * time.Minute  // a KOT first seen this long ago is not printed any more
+	directBackupWait   = 10 * time.Second // "both": Petpooja's slip waits this long for the Console's
+	directReprintGap   = 2 * time.Minute  // Petpooja's slip this long after the Console's: a reprint
+	directNewWithin    = 5 * time.Minute  // a KOT first seen this long ago is not printed any more
+	directRecentWithin = 10 * time.Minute // 4.22: a KOT punched this recently with no slip still prints
+	directLateAfter    = time.Minute      // 4.22: a slip printed this long after its KOT appeared: alert
 )
 
 var (
-	dirMu        sync.Mutex
-	dirCfg       = DirectCfg{Mode: "bridge", Types: []string{"D"}, TypesV2: true}
-	dirLoaded    bool
-	dirPrinted   = map[int64]string{} // KOT -> its Console job id
-	dirCancelled = map[int64]bool{}   // KOT -> CANCELLED slip printed
-	dirBusy      = map[int64]bool{}
+	dirMu         sync.Mutex
+	dirCfg        = DirectCfg{Mode: "bridge", Types: []string{"D"}, TypesV2: true}
+	dirLoaded     bool
+	dirPrinted    = map[int64]string{} // KOT -> its Console job id
+	dirCancelled  = map[int64]bool{}   // KOT -> CANCELLED slip printed
+	dirBusy       = map[int64]bool{}
+	dirSkipLogged = map[int64]bool{} // 4.22: KOT -> its "not printed" reason is in the log
 )
 
 func directPath() string { return filepath.Join(printDir(), "direct.json") }
@@ -447,6 +450,41 @@ func allPrintersCached() []PrinterInfo {
 
 // ---- printing ---------------------------------------------------------------------------------
 
+// jobName (4.22): how people know the order: "Swiggy 6212" (online: channel and the order's last 4,
+// as on the slip and the screens), else "Token 74".
+// kotName: "Swiggy 6212" for an online KOT, else "Token 74" (its KOT number).
+func kotName(k Kot) string {
+	if l4 := last4Of(k.POID); l4 != "" {
+		return strings.TrimSpace(brandOf(k) + " " + l4)
+	}
+	return "Token " + itoa(int(k.Token))
+}
+
+func jobName(j *Job) string {
+	if j.OrderType == 1 || j.Platform != "" && j.Platform != "Online" {
+		id, br := "", j.Platform
+		if j.Metadata != nil {
+			id = j.Metadata.OrderID
+			if j.Metadata.Brand != "" {
+				br = j.Metadata.Brand
+			}
+		}
+		if l4 := last4Of(id); l4 != "" {
+			return strings.TrimSpace(br + " " + l4)
+		}
+		if j.KotNo > 0 {
+			return strings.TrimSpace(br + " KOT " + itoa(int(j.KotNo)))
+		}
+	}
+	if j.Token > 0 {
+		return tokWord(j) + " " + itoa(j.Token)
+	}
+	if j.KotNo > 0 {
+		return "KOT " + itoa(int(j.KotNo))
+	}
+	return "This slip"
+}
+
 // tokWord: delivery orders have a slot, the others a token.
 func tokWord(j *Job) string {
 	if j.OrderType == 1 {
@@ -464,7 +502,7 @@ func sendChain(j *Job, out *PrintOut, printers []string, slip *image2bytes, recv
 			continue
 		}
 		if pr := printerProblem(p); pr != "" && i < len(printers)-1 {
-			addAlert("bad", p, fmt.Sprintf("%s: %s. %s %d printed on the next backup printer.", printerLabel(p), pr, tokWord(j), j.Token), j.Token)
+			addAlert("bad", p, fmt.Sprintf("%s: %s. %s printed on the next backup printer.", printerLabel(p), pr, jobName(j)), j.Token)
 			continue
 		}
 		data := slip.forPrinter(p)
@@ -473,7 +511,7 @@ func sendChain(j *Job, out *PrintOut, printers []string, slip *image2bytes, recv
 		unlock()
 		if err != nil {
 			lastErr = err
-			addAlert("bad", p, fmt.Sprintf("%s: %v. %s %d goes to the next backup printer.", printerLabel(p), err, tokWord(j), j.Token), j.Token)
+			addAlert("bad", p, fmt.Sprintf("%s: %v. %s goes to the next backup printer.", printerLabel(p), err, jobName(j)), j.Token)
 			continue
 		}
 		out.Printer, out.OK, out.Error = p, true, ""
@@ -497,7 +535,7 @@ func sendChain(j *Job, out *PrintOut, printers []string, slip *image2bytes, recv
 		out.Error = "no printer ready"
 	}
 	out.Ms = int(time.Since(recv).Milliseconds())
-	addAlert("bad", printers[0], fmt.Sprintf("%s %d: the Console's slip was not printed (%s).", tokWord(j), j.Token, out.Error), j.Token)
+	addAlert("bad", printers[0], fmt.Sprintf("%s: the Console's slip was not printed (%s).", jobName(j), out.Error), j.Token)
 }
 
 // image2bytes renders a slip once per paper width.
@@ -557,13 +595,34 @@ func directOnKots(kots []Kot, now time.Time) {
 			}
 			continue
 		}
-		if k.Status == "0" || now.Sub(first[k.ID]) > directNewWithin || first[k.ID].IsZero() || consoleJobFor(k.ID) != nil || petpoojaPrinted(k.ID) {
-			continue // already printed (also: Petpooja's slip printed it, the safety net)
+		if k.Status == "0" || consoleJobFor(k.ID) != nil || petpoojaPrinted(k.ID) {
+			continue // cancelled, or already printed
 		}
+		// 4.22: new (first seen in the last 5 min), or punched in the last 10 min with no slip yet
+		// (it came while the Console was starting, or was missed): print it now.
+		fs := first[k.ID]
+		isNew := !fs.IsZero() && now.Sub(fs) <= directNewWithin
+		punched := time.UnixMilli(k.Created + clockSkew())
+		recent := k.Created > 0 && now.Sub(punched) <= directRecentWithin && now.Sub(punched) > -directRecentWithin
+		if !isNew && !recent {
+			dirMu.Lock()
+			logged := dirSkipLogged[k.ID]
+			dirSkipLogged[k.ID] = true
+			dirMu.Unlock()
+			if !logged {
+				log.Printf("print: KOT %d (%s) not printed: open when the Console started or first seen over %v ago, punched %s", k.Token, kotName(k), directNewWithin, punched.Format("15:04"))
+			}
+			continue
+		}
+		late := !isNew || now.Sub(fs) > directLateAfter
 		dirMu.Lock()
 		dirBusy[k.ID] = true
 		dirMu.Unlock()
 		go func(k Kot) {
+			if late {
+				log.Printf("print: KOT %d (%s) had no slip, printed now (punched %s)", k.Token, kotName(k), time.UnixMilli(k.Created+clockSkew()).Format("15:04"))
+				addAlert("bad", "", fmt.Sprintf("%s (KOT %d) had no slip: printed now.", kotName(k), k.Token), 0)
+			}
 			directPrint(c, k, now)
 			dirMu.Lock()
 			delete(dirBusy, k.ID)
@@ -573,7 +632,7 @@ func directOnKots(kots []Kot, now time.Time) {
 	// forget KOTs gone for long
 	dirMu.Lock()
 	if len(dirPrinted) > 2000 {
-		dirPrinted, dirCancelled = map[int64]string{}, map[int64]bool{}
+		dirPrinted, dirCancelled, dirSkipLogged = map[int64]string{}, map[int64]bool{}, map[int64]bool{}
 	}
 	dirMu.Unlock()
 }
@@ -824,8 +883,12 @@ func directSend(j *Job, k Kot, plan []directSlip, cancel bool) {
 	if first > 0 && j.PrintMs == 0 {
 		j.PrintMs = first
 	}
-	if len(errs) > 0 {
-		j.Status, j.Error = "uncertain", strings.Join(errs, " · ")
+	if len(errs) > 0 { // 4.22: no printer took it: it waits and prints when a printer answers
+		j.Status, j.Error = "waiting", strings.Join(errs, " · ")
+		if j.WaitSince == 0 {
+			j.WaitSince = time.Now().UnixMilli()
+		}
+		log.Printf("print: %s waiting for a printer (%s)", jobName(j), j.Error)
 	} else {
 		j.Status, j.SentAt, j.Error = "sent", nowISO(), ""
 	}
@@ -920,7 +983,7 @@ func directBridgeHold(j *Job) bool {
 				directSkipBridge(j, cj, "Not printed (the Console printed this order)")
 				return false
 			}
-			if st == "uncertain" { // every printer and backup failed: the Console's own alert says so; Reprint
+			if st == "uncertain" || st == "waiting" { // every printer and backup failed: the Console's own alert says so; Reprint
 				directSkipBridge(j, cj, "Not printed (the Console's slip didn't print: check the printer, then Reprint)")
 				return false
 			}
@@ -1354,6 +1417,47 @@ func handleReprint(w http.ResponseWriter, r *http.Request) {
 	reply(w, ok, msg)
 }
 
+// printNever (4.22): ↻ on an order that has no Console slip: print it from Petpooja's KOT list.
+func printNever(kot int64) (bool, string) {
+	if kot == 0 {
+		return false, "This order isn't in Petpooja's KOT list on this PC."
+	}
+	var k Kot
+	found := false
+	ppMu.Lock()
+	for _, x := range ppKots {
+		if x.ID == kot {
+			k, found = x, true
+		}
+	}
+	ppMu.Unlock()
+	if !found {
+		return false, "This order isn't in Petpooja's open KOT list any more, so it can't be printed from here."
+	}
+	c := directConfig()
+	if !directWants(c, k) {
+		return false, "No printer is set for this order's channel (Printing › Printers)."
+	}
+	if consoleJobFor(k.ID) != nil {
+		return reprintOrder("", k.ID)
+	}
+	dirMu.Lock()
+	if dirBusy[k.ID] {
+		dirMu.Unlock()
+		return false, "This order is printing now."
+	}
+	dirBusy[k.ID] = true
+	dirMu.Unlock()
+	go func() {
+		directPrint(c, k, time.Now())
+		dirMu.Lock()
+		delete(dirBusy, k.ID)
+		dirMu.Unlock()
+	}()
+	log.Printf("print: %s (KOT %d) printed from Petpooja's KOT list by hand (↻)", kotName(k), k.Token)
+	return true, "Printing " + kotName(k) + "."
+}
+
 func reprintOrder(id string, kot int64) (bool, string) {
 	prMu.Lock()
 	var j *Job
@@ -1376,20 +1480,19 @@ func reprintOrder(id string, kot int64) (bool, string) {
 			}
 		}
 	}
-	if j == nil {
+	never := j == nil || j.Source != "console" && strings.HasPrefix(j.Destination, "Not printed")
+	if never { // 4.22: no Console slip yet: print the order now from Petpooja's KOT list
+		if j != nil && kot == 0 {
+			kot = j.Kot
+		}
 		prMu.Unlock()
-		return false, "No slip of this order on this PC."
+		return printNever(kot)
 	}
-	switch {
-	case j.Status == "queued" || j.Status == "sending" || j.Status == "reading":
+	if j.Status == "queued" || j.Status == "sending" || j.Status == "reading" || j.Status == "waiting" {
 		prMu.Unlock()
-		return false, "This slip is printing now."
-	case j.Source != "console" && strings.HasPrefix(j.Destination, "Not printed"):
-		d := j.Destination
-		prMu.Unlock()
-		return false, d + ": nothing to reprint."
+		return false, "This slip is printing now (or waiting for its printer)."
 	}
-	word, tok := tokWord(j), j.Token
+	name, tok := jobName(j), j.Token
 	j.Status, j.Error = "queued", ""
 	saveJobLocked(j)
 	prMu.Unlock()
@@ -1412,9 +1515,6 @@ func reprintOrder(id string, kot int64) (bool, string) {
 			printJob(j, raw) // as it printed: no new slot, no hold
 		}()
 	}
-	log.Printf("print: reprint of %s %d (KOT %d)", word, tok, j.Kot)
-	if tok > 0 {
-		return true, fmt.Sprintf("Reprinting %s %d.", word, tok)
-	}
-	return true, "Reprinting."
+	log.Printf("print: reprint of %s (slot %d, KOT %d)", name, tok, j.Kot)
+	return true, "Reprinting " + name + "."
 }

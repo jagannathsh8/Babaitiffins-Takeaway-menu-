@@ -378,3 +378,10 @@ table.kp2 td:nth-last-child(2){white-space:nowrap}
 .kk-line{display:flex;gap:8px;align-items:center;padding:7px 10px}.kk-open{all:unset;cursor:pointer;flex:1;display:flex;gap:10px;align-items:center;min-width:0}.kk-open b{white-space:nowrap}.kk-open small{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kk-ar{all:unset;cursor:pointer;color:var(--mute);padding:4px 6px}.kk-box .kk-as{border:0;border-top:1px dashed #e8c79a;border-radius:0;padding:12px}
 @media (max-width:1000px){.ks-row{grid-template-columns:12px 1fr auto;}.ks-row .ks-where,.ks-row>.mute{grid-column:2/4}}
+
+/* 4.22: slips waiting for a printer */
+.panel.wait{border-color:#f1c27d;background:#fff8ec;margin-bottom:12px}
+.panel.wait h2{margin:0 0 4px;font-size:16px}
+.panel.wait p{margin:0 0 8px;color:#6b4b00}
+.wrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.btn.wclr{background:#c62828;color:#fff}

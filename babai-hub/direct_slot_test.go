@@ -57,10 +57,10 @@ func TestReprintPicksTheOrdersSlip(t *testing.T) {
 	skip := &Job{ID: "pp-2", Kot: 880002, OrderType: 3, Status: "sent", Destination: "Not printed (no printer is set for Dine in)"}
 	prJobs = []*Job{pp, cj, skip}
 	prMu.Unlock()
-	if ok, msg := reprintOrder("pp-1", 0); ok || msg != "This slip is printing now." {
+	if ok, msg := reprintOrder("pp-1", 0); ok || msg != "This slip is printing now (or waiting for its printer)." {
 		t.Fatalf("asked from Petpooja's slip: want the Console's slip (busy), got %v %q", ok, msg)
 	}
-	if ok, msg := reprintOrder("", 880001); ok || msg != "This slip is printing now." {
+	if ok, msg := reprintOrder("", 880001); ok || msg != "This slip is printing now (or waiting for its printer)." {
 		t.Fatalf("asked by KOT: want the Console's slip (busy), got %v %q", ok, msg)
 	}
 	if ok, _ := reprintOrder("pp-2", 0); ok {

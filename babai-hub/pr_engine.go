@@ -295,7 +295,7 @@ func linkJob(j *Job, k *Kot, by string) {
 		bt, ct, printed := j.Token, cj.Token, j.Status == "sent" && !strings.HasPrefix(j.Destination, "Not printed")
 		prMu.Unlock()
 		if printed && bt != ct {
-			addAlert("bad", "", fmt.Sprintf("Order …%s: Petpooja's slip printed slot %d, the Console's slip says slot %d. Use slot %d.", last4Of(k.POID), bt, ct, ct), ct)
+			addAlert("bad", "", fmt.Sprintf("Order …%s: Petpooja's slip printed with slot %d; use the Console's slip.", last4Of(k.POID), bt), ct)
 		}
 		return
 	}
@@ -396,7 +396,7 @@ func printJob(j *Job, raw []byte) {
 	}
 	saveJobLocked(j)
 	if j.Kot != 0 {
-		notePrinted(j.Kot, j)
+		go notePrinted(j.Kot, j) // takes prMu itself (4.22)
 	}
 }
 

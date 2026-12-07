@@ -225,13 +225,13 @@ function detailCard(o, sk) {
   var day = d0.toDateString() === today.toDateString() ? "Today" : d0.toDateString() === new Date(now() - 864e5).toDateString() ? "Yesterday" : d0.toLocaleDateString();
   function step(label, t) { return "<div>" + esc(label) + "<b>" + (t ? hm(t) : "–") + "</b></div>"; }
   function mins(a, b) { return a && b && b > a ? Math.round((b - a) / 60000) + " min" : "–"; }
-  return '<article class="det" style="--c:' + c + '"><div class="l"><div class="tk">' + (otok(o) || '<span class="chip warn">not printed</span>') + '</div><div class="bd">' + esc(o.brand || typeName(o.type)) + " · " + typeName(o.type) + "</div>" +
+  return '<article class="det" style="--c:' + c + '"><div class="l"><div class="tk">' + tkHtml(o) + '</div><div class="bd">' + esc(o.brand || typeName(o.type)) + " · " + typeName(o.type) + "</div>" +
     '<div class="ids">' + idHtml(o) + "<span>KOT <b>" + esc(o.kotNo || "–") + "</b></span></div>" +
     "<ul>" + items.map(function (i) {
       return "<li>" + (i.q || 1) + "× " + esc(i.n) + (i.a || []).map(function (a) { return '<i class="ad">+ ' + (a.q || 1) + " × " + esc(a.n) + "</i>"; }).join("") + (i.nt ? '<i class="nt">Note: ' + esc(i.nt) + "</i>" : "") + "</li>";
     }).join("") + "</ul>" + (o.note ? '<div class="onote"><b>Note</b>' + esc(o.note) + "</div>" : "") + "</div>" +
     '<div class="r"><div class="rh"><b>' + esc(day) + '</b><span class="chip ' + st[0] + '">' + esc(st[1]) + "</span></div>" +
-    '<div class="tl">' + step("Punched", p) + step("Printed" + (otok(o) ? " · slot " + otok(o) : ""), o.printed) + step("Food ready", o.ready) + step("Picked up", o.dispatched) + step("Delivered", o.delivered) + "</div>" +
+    '<div class="tl">' + step("Punched", p) + step("Printed", o.printed) + step("Food ready", o.ready) + step("Picked up", o.dispatched) + step("Delivered", o.delivered) + "</div>" +
     '<div class="kv"><span>Prep time <b>' + mins(p, o.ready) + "</b></span><span>Rider wait <b>" + mins(o.ready, o.dispatched) + "</b></span>" + (o.readyBy ? "<span>Ready by <b>" + esc(o.readyBy) + "</b></span>" : "") + (o.orderId ? "<span>Full ID <b>" + esc(o.orderId) + "</b></span>" : "") + "</div></div></article>";
 }
 // "Order …0453 [1673]": the last 4 digits, the ones riders say, in a neon box of the brand's colour
@@ -241,7 +241,12 @@ function idHtml(o) {
   return '<span title="' + esc(o.orderId) + '">Order …' + esc(d.slice(-8, -4)) + '<b class="l4">' + esc(d.slice(-4)) + "</b></span>";
 }
 function okey(o) { return o.kot ? String(o.kot) : o.job; }
-function otok(o) { return o.token || o.slot || ""; }
+// 4.22: online orders are known by the order's last 4 digits (as on the slip and the screens), no slot
+function l4of(id) { var d = String(id || "").replace(/\D/g, ""); return d.slice(-4); }
+function otok(o) { return o.type === 1 && l4of(o.orderId) ? l4of(o.orderId) : o.token || o.slot || ""; }
+function oprinted(o) { return !!(o.token || o.slot || o.printed); }
+function tkHtml(o) { var np = '<span class="chip warn" title="No Console slip printed for this order yet: ↻ prints it">not printed</span>'; return otok(o) ? esc(otok(o)) + (oprinted(o) ? "" : " " + np) : np; }
+function jtok(j) { var m = j.metadata || {}; return (j.orderType === 1 || (j.platform && j.platform !== "Online")) && l4of(m.orderId) ? l4of(m.orderId) : j.token || "–"; }
 function dispatchList() {
   var list = (D.data && D.data.orders || []).filter(function (o) {
     if (o.status === "cancelled" && D.mode === "open") return false;
@@ -275,7 +280,7 @@ function drawDispatch() {
   el.className = "dgrid";
   el.innerHTML = list.map(function (o) {
     var c = brandColor(o.brand, o.type), start = t0(o), items = (o.items || []).filter(function (i) { return i.s !== -9; });
-    return '<article class="dc" style="--c:' + c + '"><div class="t1"><div><div class="tk">' + (otok(o) || '<span class="chip warn" title="No KOT print reached this PC for this order">not printed</span>') + '</div><div class="bd">' + esc(o.brand || typeName(o.type)) + " · " + (o.printOnly ? '<span class="chip warn" title="Petpooja can\'t be read right now: shown from the print">from print</span>' : typeName(o.type)) +
+    return '<article class="dc" style="--c:' + c + '"><div class="t1"><div><div class="tk">' + tkHtml(o) + '</div><div class="bd">' + esc(o.brand || typeName(o.type)) + " · " + (o.printOnly ? '<span class="chip warn" title="Petpooja can\'t be read right now: shown from the print">from print</span>' : typeName(o.type)) +
       '</div></div><span class="tm ' + tcls(now() - start) + '" data-t0="' + start + '">' + mmss(now() - start) + "</span></div>" +
       '<div class="ids">' + idHtml(o) + "<span>KOT <b>" + esc(o.kotNo || "–") + "</b> · punched <b>" + hm(o.punched || o.seen) + "</b></span></div>" +
       "<ul>" + items.map(function (i) {
@@ -289,8 +294,8 @@ function drawDispatch() {
   }).join("");
 }
 function cardReprint(o, cls) {
-  if (!otok(o)) return "";
-  return '<button class="btn ghost ' + cls + '" title="Reprint this KOT with the same number" aria-label="Reprint" ' + (o.kot ? 'data-rpk="' + esc(o.kot) + '"' : 'data-rp="' + esc(o.job) + '"') + ' data-rpt="' + esc((o.type === 1 ? "slot " : "token ") + otok(o)) + '">' + (cls === "rpb" ? "↻" : "↻ Reprint") + "</button>";
+  if (!o.kot && !o.job) return "";
+  return '<button class="btn ghost ' + cls + '" title="Print this KOT again (or now, if it never printed)" aria-label="Reprint" ' + (o.kot ? 'data-rpk="' + esc(o.kot) + '"' : 'data-rp="' + esc(o.job) + '"') + ' data-rpt="' + esc(o.type === 1 ? (o.brand || "Order") + " " + otok(o) : "token " + otok(o)) + '">' + (cls === "rpb" ? "↻" : "↻ Reprint") + "</button>";
 }
 function allOrdersTable(list) {
   $("dlist").className = "";
@@ -300,7 +305,7 @@ function allOrdersTable(list) {
       var items = (o.items || []).filter(function (i) { return i.s !== -9; }).map(function (i) {
         return (i.q || 1) + "× " + i.n + (i.a || []).map(function (a) { return " + " + (a.q || 1) + "× " + a.n; }).join("") + (i.nt ? " (" + i.nt + ")" : "");
       }).join(", ") + (o.note ? " · Note: " + o.note : "");
-      return "<tr><td>" + (otok(o) ? '<span class="tok">' + esc(otok(o)) + "</span>" : '<span class="chip warn">not printed</span>') + '</td><td><span class="dot" style="--c:' + brandColor(o.brand, o.type) + '"></span> ' + esc(o.brand || "–") +
+      return "<tr><td>" + '<span class="tok">' + tkHtml(o) + "</span>" + '</td><td><span class="dot" style="--c:' + brandColor(o.brand, o.type) + '"></span> ' + esc(o.brand || "–") +
         '</td><td class="num" title="' + esc(o.orderId) + '">' + esc(last(o.orderId, 10) || "–") + '</td><td class="num">' + esc(o.kotNo || "–") + "</td><td>" + (o.printOnly ? '<span class="chip warn">from print</span>' : typeName(o.type)) +
         '</td><td class="wrap">' + esc(items) + '</td><td class="num">' + hms(o.punched || o.seen) + '</td><td class="num">' + (o.printed ? hms(o.printed) + (o.printMs ? ' <span class="mute">' + o.printMs + " ms</span>" : "") : "–") +
         '</td><td class="num">' + (o.ready ? hms(o.ready) + ' <span class="mute">' + esc(o.readyBy || "") + "</span>" : "–") + '</td><td class="num">' + hms(o.dispatched) + '</td><td class="num">' + hms(o.delivered) +
@@ -466,7 +471,7 @@ VIEWS.timing = {
           var m = j.metadata || {}, outs = (j.outs || []).map(function (o) {
             return '<span class="chip ' + (o.ok ? (o.fallback ? "warn" : "ok") : "bad") + '" title="' + esc(o.error || "") + '">' + esc(o.rule) + " → " + esc(String(o.printer).replace(/^lan:@?/, "")) + (o.copies > 1 ? " ×" + o.copies : "") + (o.fallback ? " (fallback)" : "") + "</span>";
           }).join(" ");
-          return '<tr><td class="num">' + hms(j.recv || Date.parse(j.createdAt)) + '</td><td><span class="tok">' + j.token + "</span></td><td>" + esc(m.brand || "–") + '</td><td class="num" title="' + esc(m.orderId) + '">' + esc(last(m.orderId, 10) || "–") +
+          return '<tr><td class="num">' + hms(j.recv || Date.parse(j.createdAt)) + '</td><td><span class="tok">' + esc(jtok(j)) + "</span></td><td>" + esc(m.brand || "–") + '</td><td class="num" title="' + esc(m.orderId) + '">' + esc(last(m.orderId, 10) || "–") +
             '</td><td class="num">' + esc(j.kotNo || "–") + "</td><td>" + esc(j.identBy || "–") + '</td><td class="num">' + (j.identMs ? j.identMs + " ms" : "–") + '</td><td class="num">' + (j.printMs ? "<b>" + j.printMs + " ms</b>" : "–") +
             '</td><td class="wrap">' + (outs || '<span class="mute">' + esc(j.destination || "") + "</span>") + '</td><td><span class="chip ' + ({ sent: "ok", uncertain: "bad", queued: "warn", reading: "warn", sending: "warn" }[j.status] || "") + '" title="' + esc(j.error || "") + '">' + esc(j.status) + "</span></td></tr>";
         }).join("") + "</tbody></table>" : '<p class="empty">No prints yet. They appear here as Petpooja sends KOTs to this PC.</p>';
@@ -523,10 +528,10 @@ VIEWS.kotprint = {
 };
 var KP_OT = [["D", "Delivery"], ["P", "Pick up"], ["I", "Dine in"], ["S", "Self service"]];
 var KP_HELP = [
-  ["1 · How printing works", ["The Console prints every KOT: <b>one slip and one slot per order</b>. The slip, the TV, the scanners and every screen use that slot.", "Petpooja's own slip still reaches this PC: it is only read (OTP / passcode, Bolt) and not printed."]],
-  ["2 · Add printers", ["<b>Main printers → + Add printer → Main</b>: prints the whole bill with the slot / token, OTP and barcode; it goes with the order. Add more mains for more copies (e.g. packing).", "<b>Sub main</b>: bills that contain the chosen categories or items print whole on it instead of the main.", "<b>KOT printers</b> (counters): + Add KOT printer, choose the printer, then tick whole categories or open a category and tick single items. It prints a plain KOT slip (date, KOT number, order type, its dishes). A dish ticked for two KOT printers prints on both."]],
+  ["1 · How printing works", ["The Console prints every KOT from Petpooja's KOT list: <b>one slip per order</b>. Online orders are known by the <b>order's last 4 digits and the channel</b> (6212 · Swiggy): on the slip, the TVs, the scanners and every screen.", "Petpooja's own slips (KOT, bill) still reach this PC: they are only read (OTP / passcode, Bolt) and never printed."]],
+  ["2 · Add printers", ["<b>Main printers → + Add printer → Main</b>: prints the whole bill: online orders start with the order's last 4 digits and the channel (Swiggy, Zomato), others with the token; then the OTP and barcode. It goes with the order. Add more mains for more copies (e.g. packing).", "<b>Sub main</b>: bills that contain the chosen categories or items print whole on it instead of the main.", "<b>KOT printers</b> (counters): + Add KOT printer, choose the printer, then tick whole categories or open a category and tick single items. It prints a plain KOT slip (date, KOT number, order type, its dishes). A dish ticked for two KOT printers prints on both."]],
   ["3 · For", ["Tap <b>Pick up</b>, <b>Dine in</b>, <b>Self service</b> to switch them on or off for that printer.", "<b>Online</b> opens its channels: <b>All</b> (new channels too), pick channels, or <b>Off</b>. A new channel from Petpooja shows with its first order; + Add channel adds one before.", "An order no printer is set for is <b>not printed</b>."]],
-  ["4 · Safety net (automatic)", ["A printer fails: its <b>backup</b> prints, same slot.", "No printer took the slip within 10 s: <b>Petpooja's slip</b> prints on the order's printer, same slot, and an alert shows.", "Petpooja can't be read: Petpooja's slips print, as Bridge Print did."]],
+  ["4 · Safety net (automatic)", ["A printer fails: its <b>backup</b> prints.", "No printer answers: the slip <b>waits</b> (Live › Prints) and prints by itself, oldest first, as soon as a printer answers. You can clear waiting slips, or print them all on another printer. A slip waiting 60 min is cleared, so yesterday's orders never print in the morning.", "A KOT with no slip (punched in the last 10 min) prints at once, with an alert. ↻ on an order prints it, also one that never printed.", "Petpooja can't be read: new KOTs print as soon as it can be read again. Turn on the emergency switch to print Petpooja's own slips meanwhile."]],
   ["5 · Emergency switch", ["On: Petpooja's slips print (with slots) instead of the Console's, on the main printers here. Off again: the Console prints."]]
 ];
 function kpSel(val, cls, attr) {
@@ -665,10 +670,10 @@ function kpStep1() {
 function kpStep2() {
   var c = KP.cfg, names = c.mains.concat(c.subs).filter(function (x) { return x.printer; }).map(function (x) { return kpLabel(x.printer); });
   var bad = c.mains.concat(c.subs).some(function (x) { var p = kpPr(x.printer); return x.printer && (!p || p.problem); });
-  var h = '<div class="panel ks">' + kpSecHd("s2", 2, "Main printers", names.length ? esc(names.join(" · ")) + " · the whole bill: slot / token, OTP, barcode" : "none yet: + Add printer, then Main", bad);
+  var h = '<div class="panel ks">' + kpSecHd("s2", 2, "Main printers", names.length ? esc(names.join(" · ")) + " · the whole bill: last 4 + channel / token, OTP, barcode" : "none yet: + Add printer, then Main", bad);
   if (!KPsec.s2) return h + "</div>";
   var rows = [];
-  c.mains.forEach(function (m, i) { rows.push({ k: "m" + i, o: m, kind: "Main", cls: "", what: '<b>Whole bill</b><small>slot · OTP</small>', sel: kpSel(m.printer, "kp-main", 'data-mp="' + i + '"'), del: 'data-mxdel="' + i + '"' }); });
+  c.mains.forEach(function (m, i) { rows.push({ k: "m" + i, o: m, kind: "Main", cls: "", what: '<b>Whole bill</b><small>last 4 · OTP</small>', sel: kpSel(m.printer, "kp-main", 'data-mp="' + i + '"'), del: 'data-mxdel="' + i + '"' }); });
   c.subs.forEach(function (sm, i) {
     var taken = sm.cats.map(function (x) { return "c:" + x; }).concat(sm.items.map(function (x) { return "i:" + x; }));
     rows.push({ k: "s" + i, o: sm, kind: "Sub main", cls: "s", what: '<b>Bills with</b> ' + sm.cats.map(function (v, vi) { return '<span class="kp-tag">' + esc(v) + '<button class="kp-x" data-sdel="' + i + ":c:" + vi + '" aria-label="Remove">×</button></span>'; }).join("") +
@@ -1078,28 +1083,61 @@ VIEWS.sources = combo(["sources0", "cxsheet", "planner"], "", '<div class="panel
 // Reprint (4.16.1): the order's slip again, same slot, same printers.
 function reprintBtn(j) {
   if (j.status === "queued" || j.status === "sending" || j.status === "reading") return '<span class="mute">printing…</span>';
+  if (j.status === "waiting") return '<span class="chip warn">Waiting for printer' + (j.waitSince ? " · " + Math.max(0, Math.round((Date.now() - j.waitSince) / 60000)) + " min" : "") + '</span> <button class="btn ghost sm" data-wclr="' + esc(j.id) + '" data-wn="1">Clear</button>';
   if (j.source !== "console" && /^Not printed/.test(j.destination || "")) return "";
-  return '<button class="btn ghost sm rp" data-rp="' + esc(j.id) + '" data-rpt="' + esc((j.orderType === 1 ? "slot " : "token ") + (j.token || "")) + '">↻ Reprint</button>';
+  return '<button class="btn ghost sm rp" data-rp="' + esc(j.id) + '" data-rpt="' + esc(j.orderType === 1 ? ((j.metadata || {}).brand || "Order") + " " + jtok(j) : "token " + (j.token || "")) + '">↻ Reprint</button>';
 }
 document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-rp],[data-rpk]"); if (!b) return;
   e.preventDefault();
-  if (!confirm("Reprint " + (b.dataset.rpt || "this order") + " with the same number?")) return;
+  if (!confirm("Print " + (b.dataset.rpt || "this order") + " again?")) return;
   b.disabled = true; var t = b.textContent; b.textContent = "Reprinting…";
   post("/console/api/reprint", b.dataset.rp ? { job: b.dataset.rp } : { kot: +b.dataset.rpk }).then(function (r) {
     b.textContent = r.ok ? "✓ Sent" : t; if (!r.ok) { b.disabled = false; alert(r.msg); } else setTimeout(function () { b.disabled = false; b.textContent = t; }, 4000);
   }).catch(function () { b.disabled = false; b.textContent = t; alert("Couldn't reach the Console."); });
 });
 
+// ---- 4.22: slips waiting for a printer ------------------------------------------------------------
+var WPR = [], WSIG = "";
+function drawWaiting(list, maxMin) {
+  var el = $("prwait"); if (!el) return;
+  var sig = list.map(function (x) { return x.ID; }).join(",") + "|" + WPR.join(",");
+  if (sig === WSIG) { list.forEach(function (x) { var m = document.querySelector('[data-wmin="' + x.ID + '"]'); if (m) m.textContent = Math.max(0, Math.round((Date.now() - x.Since) / 60000)) + " min"; }); return; }
+  WSIG = sig;
+  if (!list.length) { el.innerHTML = ""; return; }
+  var prs = []; list.forEach(function (x) { if (x.Printer && prs.indexOf(x.Printer) < 0) prs.push(x.Printer); });
+  el.innerHTML = '<div class="panel wait"><h2>' + list.length + " slip" + (list.length === 1 ? "" : "s") + " waiting for a printer</h2>" +
+    "<p><b>" + esc(prs.join(", ") || "The printer") + "</b> isn't answering. They print by themselves, oldest first, as soon as a printer for them answers again. After " + maxMin + " min a waiting slip is cleared (not printed).</p>" +
+    '<div class="wrow">' + list.map(function (x) { return '<span class="chip warn"><b>' + esc(x.Name) + "</b> · " + '<span data-wmin="' + esc(x.ID) + '">' + Math.max(0, Math.round((Date.now() - x.Since) / 60000)) + " min</span></span>"; }).join(" ") + "</div>" +
+    '<div class="wrow"><select id="wto"><option value="">Print now on another printer…</option>' + WPR.map(function (p) { return '<option value="' + esc(p) + '">' + esc(String(p).replace(/^lan:@?/, "")) + "</option>"; }).join("") + '</select><button class="btn" id="wgo">Print all there</button>' +
+    '<button class="btn wclr" data-wclr="" data-wn="' + list.length + '">Clear all waiting (don\'t print)</button></div></div>';
+  $("wgo").onclick = function () {
+    var p = $("wto").value; if (!p) { alert("Choose a printer first."); return; }
+    this.disabled = true; var b = this;
+    post("/console/api/waiting", { action: "printto", printer: p }).then(function (r) { b.disabled = false; WSIG = ""; alert(r.msg); }).catch(function () { b.disabled = false; alert("Couldn't reach the Console."); });
+  };
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-wclr]"); if (!b) return;
+  e.preventDefault();
+  var n = +b.dataset.wn || 1, all = !b.dataset.wclr;
+  if (!confirm(all ? "Clear " + n + " waiting slip" + (n === 1 ? "" : "s") + "? They won't print when the printer comes back. You can still print any order with ↻." : "Clear this waiting slip? It won't print when the printer comes back.")) return;
+  b.disabled = true;
+  post("/console/api/waiting", { action: "clear", job: b.dataset.wclr }).then(function (r) { WSIG = ""; if (!r.ok) alert(r.msg); }).catch(function () { b.disabled = false; alert("Couldn't reach the Console."); });
+});
+
 VIEWS.prints = {
-  html: function () { return '<div id="pral"></div><div class="stats" id="prst"></div><div class="panel"><div class="hd"><h2>Last orders</h2><span class="sub">newest first</span></div><div class="tw" id="prtab"></div></div>'; },
+  html: function () { return '<div id="prwait"></div><div id="pral"></div><div class="stats" id="prst"></div><div class="panel"><div class="hd"><h2>Last orders</h2><span class="sub">newest first</span></div><div class="tw" id="prtab"></div></div>'; },
   load: function () {
     getJ("/console/api/alerts").then(function (d) {
       var a = (d.alerts || []).slice(0, 5);
       $("pral").innerHTML = a.map(function (x) { return '<div class="banner-line ' + (x.lvl === "bad" ? "bad" : x.lvl === "ok" ? "good" : "") + '">' + (x.lvl === "ok" ? "✓ " : "⚠ ") + esc(x.msg) + ' <span class="mute">· ' + hm(x.t) + "</span></div>"; }).join("");
     }).catch(function () {});
+    getJ("/console/api/waiting").then(function (w) { drawWaiting(w.waiting || [], w.maxMin || 60); }).catch(function () {});
     getJ("/console/api/direct").then(function (d) {
-      var H = d.health || {};
+      var H = d.health || {}, cf = d.cfg || {}, ps = [];
+      [].concat(cf.mains || [], cf.subs || [], cf.lines || []).forEach(function (x) { [x.printer].concat(x.backups || []).forEach(function (p) { if (p && ps.indexOf(p) < 0) ps.push(p); }); });
+      WPR = ps;
       $("prst").innerHTML = '<div class="stat ' + (H.emergency ? "" : "good") + '"><div class="l">Printing</div><div class="v" style="font-size:18px">' + (H.emergency ? "⚠ Emergency" : "✓ Console") + '</div><div class="s">Petpooja ' + (H.pp ? "✓" : "✕") + "</div></div>" +
         '<div class="stat"><div class="l">Today</div><div class="v">' + (H.orders || 0) + '</div><div class="s">orders · ' + (H.slips || 0) + " slips</div></div>" +
         '<div class="stat ' + (H.mismatches ? "bad" : "good") + '"><div class="l">Slot mismatches</div><div class="v">' + (H.mismatches || 0) + "</div></div>" +
@@ -1107,12 +1145,13 @@ VIEWS.prints = {
     }).catch(function () {});
     getJ("/console/api/jobs").then(function (d) {
       var jobs = (d.jobs || []).filter(function (j) { return j.source === "console" || !/^Not printed/.test(j.destination || ""); }).slice(0, 60);
-      $("prtab").innerHTML = jobs.length ? "<table><thead><tr><th>Slot</th><th>Order</th><th>Printed on</th><th>Time</th><th>OTP / tag</th><th></th></tr></thead><tbody>" + jobs.map(function (j) {
+      $("prtab").innerHTML = jobs.length ? "<table><thead><tr><th>No.</th><th>Order</th><th>Printed on</th><th>Time</th><th>OTP / tag</th><th></th></tr></thead><tbody>" + jobs.map(function (j) {
         var m = j.metadata || {}, pp = j.source !== "console";
         var ord = (j.orderType === 1 || m.orderId) ? esc(m.brand || j.platform || "Online") + " …" + esc(last(m.orderId, 4)) : esc({ 2: "Pick up", 3: "Dine in" }[j.orderType] || "Order") + (j.kotNo ? " · KOT " + esc(j.kotNo) : "");
         var outs = (j.outs || []).map(function (o) { return '<span class="chip ' + (o.ok ? (o.fallback ? "warn" : "ok") : "bad") + '" title="' + esc(o.error || "") + '">' + (o.ok ? (o.fallback ? "🛟 " : "✓ ") : "✕ ") + esc(String(o.printer).replace(/^lan:@?/, "")) + (o.fallback ? " (backup)" : "") + "</span>"; }).join(" ");
         if (pp) outs = '<span class="chip warn">🛟 Petpooja\'s slip</span> ' + outs;
-        return '<tr><td><span class="tok">' + (j.token || "–") + "</span></td><td>" + ord + "</td><td>" + (outs || '<span class="mute">' + esc(j.destination || j.status) + "</span>") + '</td><td class="num">' + hm(j.recv || Date.parse(j.createdAt)) + (j.printMs ? " · " + j.printMs + " ms" : "") + '</td><td class="mute">' + esc([j.otp ? (j.otpName || "OTP") + " " + j.otp : "", (j.tags || []).join(" ")].filter(Boolean).join(" · ")) + "</td><td>" + reprintBtn(j) + "</td></tr>";
+        if (j.status === "cleared") outs = '<span class="chip">' + esc(j.destination || "Cleared · not printed") + "</span>";
+        return '<tr><td><span class="tok">' + esc(jtok(j)) + "</span></td><td>" + ord + "</td><td>" + (outs || '<span class="mute">' + esc(j.destination || j.status) + "</span>") + '</td><td class="num">' + hm(j.recv || Date.parse(j.createdAt)) + (j.printMs ? " · " + j.printMs + " ms" : "") + '</td><td class="mute">' + esc([j.otp ? (j.otpName || "OTP") + " " + j.otp : "", (j.tags || []).join(" ")].filter(Boolean).join(" · ")) + "</td><td>" + reprintBtn(j) + "</td></tr>";
       }).join("") + "</tbody></table>" : '<p class="empty">No orders printed yet today.</p>';
     }).catch(function () {});
   },

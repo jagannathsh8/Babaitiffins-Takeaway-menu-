@@ -523,7 +523,7 @@ func kitchenCards(kots []Kot) ([]kitchenCard, []string) {
 			c.KotN = tokenLabel(k)
 		}
 		if c.Ch == "D" {
-			c.App, c.L4, c.Slot = brandOf(k), last4Of(k.POID), slotForKot(k.ID, k.POID)
+			c.App, c.L4 = brandOf(k), last4Of(k.POID) // 4.22: no slot, the last 4 as on the slip
 		}
 		for _, it := range k.Items {
 			if it.S < 0 {

@@ -107,13 +107,13 @@ body{background:#E9ECF1;color:#0B0F17;font-family:BarlowC,"Roboto Condensed","Ar
   function card(o, g, x, y, w, h) {
     var s = S, rd = !!o.r, bh = Math.max(16 * s, h * 0.23), fz = Math.min(bh * 0.68, 16 * s * 1.25);
     var body = h - bh, line1 = bh + body * 0.43, big = Math.min(body * (rd ? 0.6 : 0.56), (rd ? 52 : 46) * s * 1.25);
-    var bs = big * (rd ? 0.78 : 0.74), sw = Math.min(w * 0.32, big * 1.8), sh = rd ? big * 1.04 : big, sx = w - sw - 7 * s;
+    var bs = big * (rd ? 0.78 : 0.74), sw = Math.min(w * 0.32, big * 1.8), sh = rd ? big * 1.04 : big, sx = o.s ? w - sw - 7 * s : w - 7 * s; // 4.22: no slot box, the last 4 take the room
     var slot = o.s ? String(o.s) : "—", nx = 8 * s + bs + 8 * s;
     var band = box("band", 0, 0, w, bh, "padding:0 " + px(9 * s), txt(rd ? "READY" : "PREPARING", fz, "letter-spacing:" + px(2 * s)) +
       txt(rd ? "✓ " + mins(readySec(o), true) : "🔥 " + (o.c ? mins(BS.since(o.c, true)) : "—"), fz));
     var h2 = '<div class="ab bdg" style="left:' + px(8 * s) + ";top:" + px(line1 - bs / 2) + ";width:" + px(bs) + ";height:" + px(bs) + ";border-radius:" + px(bs * 0.22) + ";background:" + g.color + '">' + txt(BS.esc(g.brand.charAt(0).toUpperCase()), bs * 0.8) + "</div>";
     var l4 = '<div class="ab l4 mid" style="left:' + px(nx) + ";top:" + px(line1 - big / 2) + ";height:" + px(big) + '">' + txt(BS.esc(last4(o)), fitSize(last4(o), big, sx - nx - 6 * s, 0.5)) + "</div>";
-    var sl = '<div class="ab slot' + (o.s ? "" : " none") + '" style="left:' + px(sx) + ";top:" + px(line1 - sh / 2) + ";width:" + px(sw) + ";height:" + px(sh) + ";border-radius:" + px(7 * s) + '">' + txt(BS.esc(slot), Math.min(big * (rd ? 0.92 : 0.86), fitSize(slot, big * 0.92, sw - 8 * s, 0.52))) + "</div>";
+    var sl = !o.s ? "" : '<div class="ab slot' + (o.s ? "" : " none") + '" style="left:' + px(sx) + ";top:" + px(line1 - sh / 2) + ";width:" + px(sw) + ";height:" + px(sh) + ";border-radius:" + px(7 * s) + '">' + txt(BS.esc(slot), Math.min(big * (rd ? 0.92 : 0.86), fitSize(slot, big * 0.92, sw - 8 * s, 0.52))) + "</div>";
     var l2 = h - body * 0.15, fz2 = Math.max(9 * s * 1.2, Math.min(body * 0.2, 14 * s * 1.3));
     var id = String(o.o || last4(o)), room = w - 26 * s - fz2 * 3.5;
     if (id.length * fz2 * 0.92 * 0.5 > room) id = "…" + id.slice(-Math.max(5, Math.floor(room / (fz2 * 0.46)) - 1));
@@ -153,7 +153,7 @@ body{background:#E9ECF1;color:#0B0F17;font-family:BarlowC,"Roboto Condensed","Ar
     h.push(box("logo", 24 * s, cy - lg / 2, lg, lg, "border-radius:" + px(12 * s), txt("🛵", lg * 0.5)));
     var tx = 24 * s + lg + 14 * s;
     h.push(box("", tx, cy - 26 * s * (land ? 1 : 1.2), w * 0.5, 30 * s, "", txt("RIDER PICKUP", (land ? 36 : 44) * s, "font-weight:800;letter-spacing:" + px(3 * s))));
-    h.push(box("sub", tx, cy + 10 * s * (land ? 1 : 1.4), w * 0.6, 16 * s, "", txt("FIND YOUR NUMBER &nbsp;·&nbsp; GO TO THE SLOT", (land ? 15 : 18) * s, "letter-spacing:" + px(2 * s))));
+    h.push(box("sub", tx, cy + 10 * s * (land ? 1 : 1.4), w * 0.6, 16 * s, "", txt("FIND YOUR NUMBER &nbsp;·&nbsp; GO TO THE COUNTER", (land ? 15 : 18) * s, "letter-spacing:" + px(2 * s))));
     // right: clock, voice, search
     var bsz = (land ? 54 : 62) * s, cr = w - 20 * s;
     h.push('<div class="ab" id="clk" style="right:' + px(20 * s) + ";top:" + px(cy - 24 * s) + ";height:" + px(48 * s) + ";font-weight:800;font-size:" + px((land ? 44 : 46) * s / BS.zoom) + ';line-height:' + px(48 * s) + '">' + clock() + "</div>");
@@ -194,7 +194,7 @@ body{background:#E9ECF1;color:#0B0F17;font-family:BarlowC,"Roboto Condensed","Ar
     var key = function (p) { return '<i class="' + (p ? "p" : "") + '" style="width:' + px(34 * s) + ";height:" + px(16 * s) + ";margin-right:" + px(10 * s) + '"></i>'; };
     var right = BRIDGE ? "" : txt("● Slots: Bridge Print not reading", fs * 0.9, "color:#E06A00;margin-left:auto");
     out.push(box("lg", 20 * s, y, w - 40 * s, hh, "gap:" + px(26 * s),
-      '<span style="display:flex;align-items:center">' + key(false) + txt("READY — collect from the slot", fs) + "</span>" +
+      '<span style="display:flex;align-items:center">' + key(false) + txt("READY — collect from the counter", fs) + "</span>" +
       '<span style="display:flex;align-items:center">' + key(true) + txt("PREPARING — please wait", fs) + "</span>" +
       (land ? txt("✓ since ready &nbsp;·&nbsp; 🔥 in kitchen &nbsp;·&nbsp; ⏱ since order", fs * 0.9, "color:#5A6372") : "") + right));
   }
