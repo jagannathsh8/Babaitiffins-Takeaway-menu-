@@ -263,6 +263,7 @@ final class Petpooja {
                 if ("D".equals(ch)) {
                     c.put("app", app);
                     c.put("l4", digits.length() > 4 ? digits.substring(digits.length() - 4) : digits);
+                    c.put("po", str(r, "p_o_id")); // the full order ID (Babai Rider TV)
                 }
                 c.put("c", created(str(r, "created")));
                 c.put("oh", str(r, "oh_status")); // the order's status (shown on the TV's settings page)

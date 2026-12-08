@@ -86,7 +86,7 @@
         busy = false;
         if (err) { if (!fails) lostAt = Date.now(); if (++fails >= 3) BS.warn("⚠ CONSOLE OFFLINE · orders are not updating", "Lost " + BS.mmss((Date.now() - lostAt) / 1000) + " ago · showing the last orders · check that the Console PC is on"); return; }
         fails = 0;
-        BS.warn(j.ok === false ? "⚠ PETPOOJA NOT READING · new orders will show when it can" : "", j.ok === false ? "The Console is on, but can’t read the Petpooja billing PC" : "");
+        BS.warn(j.ok === false ? j.warn || "⚠ PETPOOJA NOT READING · new orders will show when it can" : "", j.ok === false ? j.warnSub || "The Console is on, but can’t read the Petpooja billing PC" : ""); // Babai Rider TV sends its own words
         BS.skew = j.skew || 0; BS.srv = j.now ? j.now - Date.now() : 0;
         onData(j);
       });

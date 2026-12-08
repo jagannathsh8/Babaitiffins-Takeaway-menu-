@@ -27,6 +27,17 @@ body{background:#E9ECF1;color:#0B0F17;font-family:BarlowC,"Roboto Condensed","Ar
 .tot b{font-weight:800}
 .zone{color:#fff}
 .zn{font-weight:800}
+/* ?look=one (Babai Rider TV, or the Console when chosen): one background for every channel; a card
+   turns green when ready */
+body.one .zone{background:#fff!important;border:2px solid #CDD3DC;color:#0B0F17}
+body.one .card:not(.p){background:#0A8F4A;border-color:#0A8F4A}
+body.one .card:not(.p) .band{background:#06713A}
+body.one .card:not(.p) .l4{color:#fff}
+body.one .card:not(.p) .bl,body.one .card:not(.p) .bl .t{color:#E6F6EC}
+body.one .card:not(.p) .bdg{box-shadow:0 0 0 2px #fff}
+body.one .card:not(.p) .slot{background:#fff;color:#06713A}
+body.one .lg i{background:#0A8F4A}
+body.one .lg i.p{background:#F4F5F7}
 .card{overflow:hidden;background:#fff;border:1px solid #CDD3DC}
 .card.p{background:#F4F5F7;border-color:#F4F5F7}
 .band{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;font-weight:800;color:#fff;background:#0A8F4A}
@@ -74,6 +85,10 @@ body{background:#E9ECF1;color:#0B0F17;font-family:BarlowC,"Roboto Condensed","Ar
 (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
+  // ?look=one: one background, green ready cards; ?bin=1: "BIN n" (the order's last digit) on each card
+  var ONE = BS.q.look === "one", BINS = BS.q.bin === "1";
+  if (ONE) document.body.className += " one";
+  function slotOf(o) { return o.s ? String(o.s) : BINS && last4(o) ? "BIN " + last4(o).slice(-1) : ""; }
   var app = $("app"), ORD = [], HIDE = [], BRIDGE = true, first = true, seen = {}, lastCall = 0;
   var COL = { swiggy: "#FC8019", zomato: "#E23744", ownly: "#6A4CD6", toing: "#0097A7", magicpin: "#8E24AA" };
   function brandCol(p) { var l = String(p || "").toLowerCase(); for (var k in COL) if (l.indexOf(k) >= 0) return COL[k]; return "#2E7D32"; }
@@ -107,13 +122,13 @@ body{background:#E9ECF1;color:#0B0F17;font-family:BarlowC,"Roboto Condensed","Ar
   function card(o, g, x, y, w, h) {
     var s = S, rd = !!o.r, bh = Math.max(16 * s, h * 0.23), fz = Math.min(bh * 0.68, 16 * s * 1.25);
     var body = h - bh, line1 = bh + body * 0.43, big = Math.min(body * (rd ? 0.6 : 0.56), (rd ? 52 : 46) * s * 1.25);
-    var bs = big * (rd ? 0.78 : 0.74), sw = Math.min(w * 0.32, big * 1.8), sh = rd ? big * 1.04 : big, sx = o.s ? w - sw - 7 * s : w - 7 * s; // 4.22: no slot box, the last 4 take the room
-    var slot = o.s ? String(o.s) : "—", nx = 8 * s + bs + 8 * s;
+    var bs = big * (rd ? 0.78 : 0.74), sw = Math.min(w * 0.32, big * 1.8), sh = rd ? big * 1.04 : big, sv = slotOf(o), sx = sv ? w - sw - 7 * s : w - 7 * s; // 4.22: no slot box, the last 4 take the room
+    var slot = sv || "—", nx = 8 * s + bs + 8 * s;
     var band = box("band", 0, 0, w, bh, "padding:0 " + px(9 * s), txt(rd ? "READY" : "PREPARING", fz, "letter-spacing:" + px(2 * s)) +
       txt(rd ? "✓ " + mins(readySec(o), true) : "🔥 " + (o.c ? mins(BS.since(o.c, true)) : "—"), fz));
     var h2 = '<div class="ab bdg" style="left:' + px(8 * s) + ";top:" + px(line1 - bs / 2) + ";width:" + px(bs) + ";height:" + px(bs) + ";border-radius:" + px(bs * 0.22) + ";background:" + g.color + '">' + txt(BS.esc(g.brand.charAt(0).toUpperCase()), bs * 0.8) + "</div>";
     var l4 = '<div class="ab l4 mid" style="left:' + px(nx) + ";top:" + px(line1 - big / 2) + ";height:" + px(big) + '">' + txt(BS.esc(last4(o)), fitSize(last4(o), big, sx - nx - 6 * s, 0.5)) + "</div>";
-    var sl = !o.s ? "" : '<div class="ab slot' + (o.s ? "" : " none") + '" style="left:' + px(sx) + ";top:" + px(line1 - sh / 2) + ";width:" + px(sw) + ";height:" + px(sh) + ";border-radius:" + px(7 * s) + '">' + txt(BS.esc(slot), Math.min(big * (rd ? 0.92 : 0.86), fitSize(slot, big * 0.92, sw - 8 * s, 0.52))) + "</div>";
+    var sl = !sv ? "" : '<div class="ab slot' + (sv ? "" : " none") + '" style="left:' + px(sx) + ";top:" + px(line1 - sh / 2) + ";width:" + px(sw) + ";height:" + px(sh) + ";border-radius:" + px(7 * s) + '">' + txt(BS.esc(slot), Math.min(big * (rd ? 0.92 : 0.86), fitSize(slot, big * 0.92, sw - 8 * s, 0.52))) + "</div>";
     var l2 = h - body * 0.15, fz2 = Math.max(9 * s * 1.2, Math.min(body * 0.2, 14 * s * 1.3));
     var id = String(o.o || last4(o)), room = w - 26 * s - fz2 * 3.5;
     if (id.length * fz2 * 0.92 * 0.5 > room) id = "…" + id.slice(-Math.max(5, Math.floor(room / (fz2 * 0.46)) - 1));
@@ -125,7 +140,8 @@ body{background:#E9ECF1;color:#0B0F17;font-family:BarlowC,"Roboto Condensed","Ar
   function zone(out, g, left, right, y, cols, cw, ch, gap, stripH, pad, nameSize, countSize) {
     var rows = Math.ceil(g.items.length / cols), zoneH = stripH + rows * (ch + gap) - gap + pad, s = S;
     var inner = box("mid", 16 * s, 0, right - left - 32 * s, stripH, "justify-content:space-between",
-      txt(BS.esc(g.brand.toUpperCase()), nameSize, "font-weight:800;letter-spacing:" + px(5 * s)) +
+      (ONE ? txt('<span style="display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.4em;background:' + g.color + '"></span>' + BS.esc(g.brand.toUpperCase()), nameSize, "font-weight:800;color:" + g.color + ";letter-spacing:" + px(5 * s))
+        : txt(BS.esc(g.brand.toUpperCase()), nameSize, "font-weight:800;letter-spacing:" + px(5 * s))) +
       txt(g.nr + " READY &nbsp; · &nbsp; " + g.np + " PREPARING", countSize, "font-weight:800;letter-spacing:" + px(2 * s)));
     g.items.forEach(function (o, i) { inner += card(o, g, pad + (i % cols) * (cw + gap), stripH + Math.floor(i / cols) * (ch + gap), cw, ch); });
     out.push(box("zone", left, y, right - left, zoneH, "background:" + g.color + ";border-radius:" + px(12 * s), inner));
@@ -236,7 +252,7 @@ body{background:#E9ECF1;color:#0B0F17;font-family:BarlowC,"Roboto Condensed","Ar
   // ---- voice calls: new ready orders at once (with a chime), then every waiting one again every
   // 30 s until it is picked up; at most 6 in one call; none after 3 hours ready.
   function phrase(list) {
-    return list.map(function (o) { return String(o.p || "").replace(/\//g, " ") + " " + BS.digits(last4(o)) + (o.s ? ", slot " + o.s : "") + "."; }).join(" ");
+    return list.map(function (o) { return String(o.p || "").replace(/\//g, " ") + " " + BS.digits(last4(o)) + (o.s ? ", slot " + o.s : BINS && last4(o) ? ", bin " + last4(o).slice(-1) : "") + "."; }).join(" ");
   }
   function calls() {
     var now = Date.now(), ready = ORD.filter(function (o) { return o.r; }), fresh = [];
