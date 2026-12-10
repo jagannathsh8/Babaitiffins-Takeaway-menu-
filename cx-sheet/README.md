@@ -32,7 +32,9 @@ Meal times: breakfast 7–12, lunch 12–4 pm, snacks 4–7 pm, dinner 7 pm onwa
 ## Ratings without a browser (import.gs)
 
 Petpooja now refuses automated browsers ("Automated browser requests are not allowed."), so ratings come
-to the sheet as a report file instead and are loaded every hour by itself:
+to the sheet as a report file instead and are loaded every hour by itself, into their own tab
+**Ratings imported**. The Merged tab and dashboard read it next to **Rating raw data collae**. That tab is a
+formula stacking the outlet tabs (HSR, SJP, VTR, JPN), so it is never written to:
 
 1. In the sheet's Apps Script, add a script file named `import` and paste `import.gs`. Under
    **Services › +**, turn on **Drive API** (needed to read .xlsx). Run `ratingsSetup` once and allow access.

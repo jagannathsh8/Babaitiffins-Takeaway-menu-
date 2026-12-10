@@ -1,6 +1,7 @@
 /**
- * Ratings without a browser: the ratings report comes to the sheet as a file and is loaded into the
- * ratings tab ('Rating raw data collae'), every hour, by itself. Petpooja now refuses automated
+ * Ratings without a browser: the ratings report comes to the sheet as a file and is loaded into its
+ * own tab, 'Ratings imported' (RATINGS_IN), every hour, by itself. The Merged tab reads it next to
+ * 'Rating raw data collae', which is a formula over the outlet tabs and is never written here. Petpooja now refuses automated
  * browsers ("Automated browser requests are not allowed."), so nothing here logs into any website.
  *
  * Two ways in, use either or both:
@@ -20,7 +21,7 @@
  */
 
 var RATINGS_LABEL = 'babai-ratings', RATINGS_DONE = 'babai-ratings-loaded', INBOX = 'Babai ratings inbox';
-var RATING_COLS = ['Date', 'Outlet', 'Channel', 'Order_ID', 'Rating', 'Feedback'];
+var RATING_COLS = ['Date', 'Outlet', 'Channel', 'Order_ID', 'Rating', 'Feedback']; // as mapRatings_ gives them; the tab is matched by name
 
 // Report column names (lower case, letters and digits only) for each ratings column.
 var RATING_ALIASES = {
@@ -78,7 +79,7 @@ function importRatings() {
       f.moveTo(loaded);
     }
     if (rows.length) {
-      var sh = SpreadsheetApp.getActive().getSheetByName(RATINGS) || SpreadsheetApp.getActive().insertSheet(RATINGS);
+      var sh = SpreadsheetApp.getActive().getSheetByName(RATINGS_IN) || SpreadsheetApp.getActive().insertSheet(RATINGS_IN);
       var cur = sh.getLastRow() ? sh.getDataRange().getValues() : [];
       var out = mergeRatings_(cur, rows);
       sh.clearContents();
@@ -172,8 +173,8 @@ function mapRatings_(table, hint) {
 }
 
 /**
- * The ratings tab with new rows: a rating for the same channel + order ID replaces the old one, the
- * rest are added. The tab's own columns are kept (rows from the old feed stay as they were).
+ * The imported ratings tab with new rows: a rating for the same channel + order ID replaces the old
+ * one, the rest are added. The tab's own columns are kept.
  */
 function mergeRatings_(cur, rows) {
   var head = cur.length ? cur[0].map(function (v) { return String(v).trim(); }) : RATING_COLS.slice();

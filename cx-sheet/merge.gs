@@ -20,6 +20,7 @@
  */
 
 var RATINGS = 'Rating raw data collae';
+var RATINGS_IN = 'Ratings imported'; // ratings loaded from report files (import.gs); the collae tab is a formula, never written
 var COMPLAINTS = '__probe__';
 var CONSOLE = 'Console times';
 var MERGED = 'Merged';
@@ -423,8 +424,9 @@ function orders_() {
     return byKey[k];
   }
 
-  var r = rows_(RATINGS);
-  if (r) {
+  [RATINGS, RATINGS_IN].forEach(function (tab) { // the imported tab last: a newer rating of the same order wins
+    var r = rows_(tab);
+    if (!r || !r.length) return;
     var h = head_(r);
     r.slice(1).forEach(function (x) {
       var id = id_(x[h.Order_ID]), p = plat_(x[h.Channel]);
@@ -436,7 +438,7 @@ function orders_() {
       o.rating = rt;
       o.feedback = String(x[h.Feedback] || '').trim();
     });
-  }
+  });
 
   var c = rows_(COMPLAINTS);
   if (c) {
