@@ -28,3 +28,25 @@ the Petpooja bill.
 
 Outlet names: Whitefield = VTR, Sarjapur / Sarjapur Road = SJP, Arekere (Swiggy) and JP Nagar = JPN.
 Meal times: breakfast 7–12, lunch 12–4 pm, snacks 4–7 pm, dinner 7 pm onwards. Low rating = 1–3★.
+
+## Ratings without a browser (import.gs)
+
+Petpooja now refuses automated browsers ("Automated browser requests are not allowed."), so ratings come
+to the sheet as a report file instead and are loaded every hour by itself:
+
+1. In the sheet's Apps Script, add a script file named `import` and paste `import.gs`. Under
+   **Services › +**, turn on **Drive API** (needed to read .xlsx). Run `ratingsSetup` once and allow access.
+   It creates the Drive folder **Babai ratings inbox** and the Gmail label **babai-ratings**, and loads every
+   hour.
+2. Choose one way in:
+   * **E-mail (automatic):** set Petpooja (or Swiggy / Zomato) to e-mail the ratings or feedback report
+     daily. In Gmail, make a filter for those mails that applies the label `babai-ratings`.
+   * **Drive (one download a day):** drop the downloaded report (.csv, .xlsx or a Google Sheet) into
+     **Babai ratings inbox**. Loaded files move to its `loaded` folder.
+3. Check it with **Babai › Ratings: last load**, or load at once with **Babai › Load ratings files now**.
+
+Any layout works if it has an order ID column and a rating column. The column names are matched loosely
+(Order No / Order ID, Rating / Stars, Comment / Feedback, Outlet / Restaurant, Platform / Source). If there
+is no platform column, the file name or mail subject (Swiggy / Zomato) gives it. Only date, outlet,
+channel, order ID, rating and feedback are copied, never customer names or phones. The same order is
+updated, not repeated. Test: `node cx-sheet/test/import_test.js`.

@@ -60,6 +60,8 @@ function onOpen() {
     .addItem('Rebuild Merged now', 'buildMerged')
     .addItem('Show Console key', 'showKey')
     .addItem('Clean Console times now', 'cleanConsoleNow')
+    .addItem('Load ratings files now', 'importRatings')
+    .addItem('Ratings: last load', 'showRatingsLast')
     .addToUi();
 }
 
