@@ -1,6 +1,6 @@
 /**
  * Ratings without a browser: the ratings report comes to the sheet as a file and is loaded into its
- * own tab, 'Ratings imported' (RATINGS_IN), every hour, by itself. The Merged tab reads it next to
+ * own tab, 'Ratings imported' (RATINGS_IN), every 15 minutes, by itself. The Merged tab reads it next to
  * 'Rating raw data collae', which is a formula over the outlet tabs and is never written here. Petpooja now refuses automated
  * browsers ("Automated browser requests are not allowed."), so nothing here logs into any website.
  *
@@ -39,7 +39,7 @@ function ratingsSetup() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'importRatings') ScriptApp.deleteTrigger(t);
   });
-  ScriptApp.newTrigger('importRatings').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('importRatings').timeBased().everyMinutes(15).create();
   GmailApp.getUserLabelByName(RATINGS_LABEL) || GmailApp.createLabel(RATINGS_LABEL);
   GmailApp.getUserLabelByName(RATINGS_DONE) || GmailApp.createLabel(RATINGS_DONE);
   p.setProperty('ratingsSetup', new Date().toISOString());
