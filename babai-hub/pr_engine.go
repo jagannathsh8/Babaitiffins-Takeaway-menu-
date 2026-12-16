@@ -68,6 +68,7 @@ func startPrinting() {
 			saveOrdersMaybe(false)
 		}
 	}()
+	go retryUncertainLoop()
 	// jobs that were waiting when the Console stopped
 	prMu.Lock()
 	var redo []*Job
@@ -127,7 +128,7 @@ func receiverLoop() {
 				}
 			}
 		}()
-		sem := make(chan struct{}, 16)
+		sem := make(chan struct{}, 64)
 		for {
 			c, err := ln.Accept()
 			if err != nil {
@@ -137,7 +138,13 @@ func receiverLoop() {
 			case sem <- struct{}{}:
 				go func() { receiveOne(c); <-sem }()
 			default:
-				c.Close()
+				select {
+				case sem <- struct{}{}:
+					go func() { receiveOne(c); <-sem }()
+				case <-time.After(5 * time.Second):
+					c.Close()
+					noteRxErr("A print was dropped: too many prints arriving at once (64 busy). Check the printers.")
+				}
 			}
 		}
 		close(stop)
@@ -557,4 +564,33 @@ func slotForKot(id int64, poid string) string {
 	}
 	ordMu.Unlock()
 	return slotFor(poid)
+}
+
+// retryUncertainLoop auto-retries Petpooja prints that ended "uncertain" (printer failed).
+// Runs every 30 s, up to 3 retries per job, then alerts. Console's own slips use directWaitLoop.
+func retryUncertainLoop() {
+	for {
+		time.Sleep(30 * time.Second)
+		prMu.Lock()
+		on := prOpts.Enabled
+		var unc []*Job
+		for _, j := range prJobs {
+			if on && j.Source != "console" && j.Status == "uncertain" && j.Attempts < 4 {
+				unc = append(unc, j)
+			}
+		}
+		prMu.Unlock()
+		for _, j := range unc {
+			raw, err := jobBytes(j)
+			if err != nil {
+				continue
+			}
+			prMu.Lock()
+			j.Status = "queued"
+			saveJobLocked(j)
+			prMu.Unlock()
+			log.Printf("print: auto-retrying uncertain job %s (attempt %d)", jobName(j), j.Attempts+1)
+			processJob(j, raw)
+		}
+	}
 }

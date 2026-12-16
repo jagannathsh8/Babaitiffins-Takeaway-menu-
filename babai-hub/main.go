@@ -33,7 +33,7 @@ import (
 )
 
 const (
-	version     = "4.22"
+	version     = "4.23"
 	defaultPort = 8790
 	defaultPage = "https://babaidosa.netlify.app/"
 )
@@ -61,6 +61,17 @@ type Config struct {
 	ScanCOM      string            `json:"scanCom,omitempty"`    // COM-mode barcode scanner on this PC ("" = off)
 	ScreenKeys   map[string]string `json:"screenKeys,omitempty"` // Babai Screens paired with the PIN: key -> device
 	Voice        string            `json:"voice,omitempty"`      // Windows voice for the screens' calls ("" = default)
+	PackRules    []PackRule        `json:"packRules,omitempty"`  // 4.23: auto-add accompaniments to KOT slips
+	KeyScan      bool              `json:"keyScan,omitempty"`    // 4.23: global keyboard hook for HID scanners
+	Zoom         int               `json:"zoom,omitempty"`       // 4.23: dispatch card zoom 50-150 (0 = 100%)
+}
+
+// PackRule: when a KOT item name contains Match (case-insensitive), add an extra item to the slip.
+type PackRule struct {
+	Match string `json:"match"` // substring to look for in item names
+	Add   string `json:"add"`   // item to add, e.g. "Sambar 150ml"
+	Qty   string `json:"qty"`   // "same" = same as matched item, or a fixed number
+	On    bool   `json:"on"`    // enabled
 }
 
 // Phone is one paired Babai Scanner phone. Key: its private pairing key (in the QR code).
@@ -122,6 +133,7 @@ func runWorker() {
 	go cxLoop()
 	go metricsLoop()
 	go comScanLoop()
+	go keyScanLoop()
 	go directWaitLoop()   // 4.22: slips waiting for a printer print when it answers
 	go lanWatch()         // network printers follow their printer when its IP changes (4.18)
 	go keepAwake()        // the PC never sleeps while the Console runs (the display may)

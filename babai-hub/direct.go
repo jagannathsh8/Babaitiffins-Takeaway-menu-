@@ -393,6 +393,27 @@ func slipForOTP(k Kot, token int, s directSlip, cancel bool, otp, otpName string
 	for _, it := range s.items {
 		d.Items = append(d.Items, slipItem{N: it.N, Q: it.Q, A: it.A, Nt: it.Nt})
 	}
+	if rules := getConfig().PackRules; len(rules) > 0 {
+		var extra []slipItem
+		for _, it := range d.Items {
+			low := strings.ToLower(it.N)
+			for _, r := range rules {
+				if !r.On || r.Match == "" || r.Add == "" {
+					continue
+				}
+				if strings.Contains(low, strings.ToLower(r.Match)) {
+					q := it.Q
+					if r.Qty != "same" && r.Qty != "" {
+						if v, err := strconv.ParseFloat(r.Qty, 64); err == nil && v > 0 {
+							q = v
+						}
+					}
+					extra = append(extra, slipItem{N: r.Add, Q: q})
+				}
+			}
+		}
+		d.Items = append(d.Items, extra...)
+	}
 	if s.bill && otp != "" {
 		d.OTP, d.OTPName = otp, otpName
 	}

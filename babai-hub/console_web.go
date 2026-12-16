@@ -66,6 +66,9 @@ func consoleRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/console/api/scan", localOnly(handlePCScan))         // barcode scanner on this PC, keyboard mode
 	mux.HandleFunc("/console/api/scanfeed", localOnly(handlePCScanFeed)) // its COM-mode scans, for the toast
 	mux.HandleFunc("/console/api/comscan", localOnly(handleComScan))
+	mux.HandleFunc("/console/api/zoom", localOnly(handleZoom))
+	mux.HandleFunc("/console/api/packrules", localOnly(pinnedAPI(handlePackRules)))
+	mux.HandleFunc("/console/api/keyscan", localOnly(pinnedAPI(handleKeyScanAPI)))
 	// Hub and Data areas: PIN
 	mux.HandleFunc("/console/api/metrics", localOnly(pinnedAPI(handleMetrics)))
 	mux.HandleFunc("/console/api/window", localOnly(pinnedAPI(handleWindowSetting)))
@@ -244,7 +247,7 @@ func handleConsoleState(w http.ResponseWriter, r *http.Request) {
 		"print": ps, "ppOK": ppOK, "ppSet": c.Server != "", "cloudOK": configured() && cloudOK(), "cloudSet": configured(),
 		"ocr": ok, "ocrMsg": ocrMsg, "alertsRecent": recentBad, "lastAlert": firstAlert(al),
 		"rollback": rollbackNote(), "keepWindow": keepWindow(), "sound": snd, "service": supervised(),
-		"now": time.Now().UnixMilli(),
+		"now": time.Now().UnixMilli(), "zoom": c.Zoom,
 	})
 }
 
@@ -760,4 +763,91 @@ func handleSources(w http.ResponseWriter, r *http.Request) {
 		{"Order records on this PC", "Punched, printed, ready, dispatched for every KOT (kept 120 days)", fmt.Sprintf("%d days saved", files), true, filepath.Join(printDir(), "orders")},
 	}
 	writeJSON(w, map[string]any{"sources": list})
+}
+
+func handleZoom(w http.ResponseWriter, r *http.Request) {
+	if !fromOwnPage(r) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	var in struct {
+		Zoom int `json:"zoom"`
+	}
+	if json.NewDecoder(io.LimitReader(r.Body, 256)).Decode(&in) != nil {
+		reply(w, false, "Couldn't read.")
+		return
+	}
+	if in.Zoom < 50 {
+		in.Zoom = 50
+	}
+	if in.Zoom > 150 {
+		in.Zoom = 150
+	}
+	c := getConfig()
+	c.Zoom = in.Zoom
+	if err := saveConfig(c); err != nil {
+		reply(w, false, err.Error())
+		return
+	}
+	reply(w, true, "")
+}
+
+func handlePackRules(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		c := getConfig()
+		writeJSON(w, map[string]any{"rules": c.PackRules})
+		return
+	}
+	if !fromOwnPage(r) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	var in struct {
+		Rules []PackRule `json:"rules"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 256<<10)).Decode(&in); err != nil {
+		reply(w, false, "Couldn't read the rules.")
+		return
+	}
+	for i := range in.Rules {
+		in.Rules[i].Match = strings.TrimSpace(in.Rules[i].Match)
+		in.Rules[i].Add = strings.TrimSpace(in.Rules[i].Add)
+		in.Rules[i].Qty = strings.TrimSpace(in.Rules[i].Qty)
+		if in.Rules[i].Qty == "" {
+			in.Rules[i].Qty = "same"
+		}
+	}
+	c := getConfig()
+	c.PackRules = in.Rules
+	if err := saveConfig(c); err != nil {
+		reply(w, false, "Couldn't save: "+err.Error())
+		return
+	}
+	reply(w, true, "Packing rules saved.")
+}
+
+func handleKeyScanAPI(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		writeJSON(w, map[string]any{"on": keyScanState()})
+		return
+	}
+	if !fromOwnPage(r) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	var in struct {
+		On bool `json:"on"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&in); err != nil {
+		reply(w, false, "Couldn't read.")
+		return
+	}
+	c := getConfig()
+	c.KeyScan = in.On
+	if err := saveConfig(c); err != nil {
+		reply(w, false, "Couldn't save: "+err.Error())
+		return
+	}
+	wakeKeyScan()
+	reply(w, true, map[bool]string{true: "Global keyboard hook on.", false: "Global keyboard hook off."}[in.On])
 }

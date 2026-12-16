@@ -37,7 +37,7 @@ var AREAS = { // 4.16: five areas
   printing: { label: "Printing", items: [["kotprint", "Printers"]], open: true },
   screens: { label: "Screens", items: [["screensapps", "Screens & apps"]], open: true },
   metrics: { label: "Metrics", items: [["cx", "CX metrics"], ["ops", "Ops metrics"]], open: true },
-  setup: { label: "Setup", items: [["petpooja", "Petpooja"], ["scanners", "Scanners"], ["customers", "Customers' page"], ["sources", "Connections"], ["pc", "This PC"], ["metrics", "Day report"]] }
+  setup: { label: "Setup", items: [["petpooja", "Petpooja"], ["scanners", "Scanners"], ["packrules", "Packing rules"], ["customers", "Customers' page"], ["sources", "Connections"], ["pc", "This PC"], ["metrics", "Day report"]] }
 };
 var HUBFRAME = { petpooja: "pp,fb,raw", customers: "qr,dishes" };
 var S = null, offset = 0, area = LS.get("area", "today"), tab = null, loop = null, counts = {};
@@ -234,11 +234,10 @@ function detailCard(o, sk) {
     '<div class="tl">' + step("Punched", p) + step("Printed", o.printed) + step("Food ready", o.ready) + step("Picked up", o.dispatched) + step("Delivered", o.delivered) + "</div>" +
     '<div class="kv"><span>Prep time <b>' + mins(p, o.ready) + "</b></span><span>Rider wait <b>" + mins(o.ready, o.dispatched) + "</b></span>" + (o.readyBy ? "<span>Ready by <b>" + esc(o.readyBy) + "</b></span>" : "") + (o.orderId ? "<span>Full ID <b>" + esc(o.orderId) + "</b></span>" : "") + "</div></div></article>";
 }
-// "Order …0453 [1673]": the last 4 digits, the ones riders say, in a neon box of the brand's colour
 function idHtml(o) {
   var d = String(o.orderId || "").replace(/\D/g, "");
-  if (d.length < 5) return "<span>Order <b>" + esc(o.orderId || "–") + "</b></span>";
-  return '<span title="' + esc(o.orderId) + '">Order …' + esc(d.slice(-8, -4)) + '<b class="l4">' + esc(d.slice(-4)) + "</b></span>";
+  if (d.length < 4) return "<span>Order <b>" + esc(o.orderId || "–") + "</b></span>";
+  return '<span>Order ' + esc(d.slice(0, -4)) + '<b class="l4">' + esc(d.slice(-4)) + "</b></span>";
 }
 function okey(o) { return o.kot ? String(o.kot) : o.job; }
 // 4.22: online orders are known by the order's last 4 digits (as on the slip and the screens), no slot
@@ -277,12 +276,15 @@ function drawDispatch() {
   });
   if (!list.length) { el.innerHTML = '<p class="empty">' + (D.q ? "No order matches “" + esc(D.q) + "”." : D.mode === "open" ? "Nothing waiting. New orders appear here as soon as Petpooja has them." : "No orders yet today.") + "</p>"; return; }
   if (D.mode === "all") { el.innerHTML = allOrdersTable(list); return; }
+  var zoom = +(LS.get("zoom", "100"));
   el.className = "dgrid";
+  var zoomBar = '<div class="zoom-bar"><button id="zminus">−</button><input type="range" id="zslider" min="50" max="150" step="5" value="' + zoom + '"><button id="zplus">+</button><span class="zv" id="zval">' + zoom + '%</span><button class="btn ghost sm" id="zreset">Reset</button></div>';
+  el.insertAdjacentHTML("beforebegin", (document.getElementById("zoombar") ? "" : '<div id="zoombar">' + zoomBar + '</div>'));
   el.innerHTML = list.map(function (o) {
     var c = brandColor(o.brand, o.type), start = t0(o), items = (o.items || []).filter(function (i) { return i.s !== -9; });
     return '<article class="dc" style="--c:' + c + '"><div class="t1"><div><div class="tk">' + tkHtml(o) + '</div><div class="bd">' + esc(o.brand || typeName(o.type)) + " · " + (o.printOnly ? '<span class="chip warn" title="Petpooja can\'t be read right now: shown from the print">from print</span>' : typeName(o.type)) +
       '</div></div><span class="tm ' + tcls(now() - start) + '" data-t0="' + start + '">' + mmss(now() - start) + "</span></div>" +
-      '<div class="ids">' + idHtml(o) + "<span>KOT <b>" + esc(o.kotNo || "–") + "</b> · punched <b>" + hm(o.punched || o.seen) + "</b></span></div>" +
+      '<div class="ids">' + idHtml(o) + "<span>KOT <b class=\"kot\">" + esc(o.kotNo || "–") + "</b> · punched <b>" + hm(o.punched || o.seen) + "</b></span></div>" +
       "<ul>" + items.map(function (i) {
         return "<li><span>" + (i.q || 1) + "×</span>" + esc(i.n) +
           (i.a || []).map(function (a) { return '<i class="ad" title="' + esc(a.g || "") + '">+ ' + (a.q || 1) + " × " + esc(a.n) + "</i>"; }).join("") +
@@ -292,6 +294,23 @@ function drawDispatch() {
       '<div class="ft"><button class="btn g" data-ready="' + esc(okey(o)) + '">Food ready</button>' +
       cardReprint(o, "rpb") + "</div></article>";
   }).join("");
+  applyZoom();
+  var zs = $("zslider");
+  if (zs) {
+    zs.oninput = function() { LS.set("zoom", this.value); applyZoom(); };
+    $("zminus").onclick = function() { var v = Math.max(50, (+LS.get("zoom","100")) - 5); LS.set("zoom", String(v)); applyZoom(); };
+    $("zplus").onclick = function() { var v = Math.min(150, (+LS.get("zoom","100")) + 5); LS.set("zoom", String(v)); applyZoom(); };
+    $("zreset").onclick = function() { LS.set("zoom", "100"); applyZoom(); };
+  }
+}
+function applyZoom() {
+  var z = +(LS.get("zoom", "100")), el = $("dlist");
+  if (!el) return;
+  el.style.transform = "scale(" + (z / 100) + ")";
+  el.style.transformOrigin = "top left";
+  el.style.width = (10000 / z) + "%";
+  var v = $("zval"); if (v) v.textContent = z + "%";
+  var s = $("zslider"); if (s) s.value = z;
 }
 function cardReprint(o, cls) {
   if (!o.kot && !o.job) return "";
@@ -1076,7 +1095,73 @@ VIEWS.barkerlink = {
   load: VIEWS.barker.load
 };
 VIEWS.screensapps = combo(["apps", "screens", "barkerlink"]);
-VIEWS.scanners = combo(["pcscan"], '<div class="panel">' + hubPart("scanners", 520) + "</div>");
+VIEWS.keyscan = {
+  html: function () {
+    return '<div class="panel"><div class="hd"><h2>Global keyboard hook</h2><span class="sub">For HID-only scanners (no COM mode): works even when Console is minimized or another window is in front</span></div>' +
+      '<div class="row" style="gap:8px;align-items:center"><label class="help">Enable global hook</label><button class="sw" role="switch" id="keysw" aria-checked="false"></button></div>' +
+      '<p class="msg" id="keymsg"></p></div>';
+  },
+  init: function () {
+    $("keysw").onclick = function () {
+      var on = this.getAttribute("aria-checked") !== "true";
+      post("/console/api/keyscan", { on: on }).then(function (r) {
+        $("keymsg").textContent = r.msg; $("keymsg").className = "msg " + (r.ok ? "ok" : "bad");
+        if (VIEWS.keyscan.load) VIEWS.keyscan.load();
+      });
+    };
+  },
+  load: function () {
+    getJ("/console/api/keyscan").then(function (d) {
+      var sw = $("keysw"); if (sw) sw.setAttribute("aria-checked", d.on ? "true" : "false");
+    }).catch(function () {});
+  },
+  every: 5000
+};
+VIEWS.scanners = combo(["pcscan", "keyscan"], '<div class="panel">' + hubPart("scanners", 520) + "</div>");
+VIEWS.packrules = {
+  html: function () {
+    return '<div class="panel"><div class="hd"><h2>Packing rules</h2><span class="sub">Auto-add accompaniments to KOT slips (e.g. Idli → Sambar)</span></div>' +
+      '<div id="prlist"></div>' +
+      '<button class="btn p" id="pradd" style="margin-top:8px">+ Add rule</button> ' +
+      '<button class="btn g" id="prsave" style="margin-top:8px">Save</button>' +
+      '<p class="msg" id="prmsg"></p></div>';
+  },
+  init: function () {
+    $("pradd").onclick = function () {
+      var el = $("prlist");
+      el.insertAdjacentHTML("beforeend", packRuleCard({ match: "", add: "", qty: "same", on: true }));
+    };
+    $("prsave").onclick = function () {
+      var rules = [], cards = document.querySelectorAll(".packrule");
+      cards.forEach(function (c) {
+        rules.push({ match: c.querySelector(".pr-match").value, add: c.querySelector(".pr-add").value, qty: c.querySelector(".pr-qty").value || "same", on: c.querySelector(".sw").getAttribute("aria-checked") === "true" });
+      });
+      post("/console/api/packrules", { rules: rules }).then(function (r) {
+        $("prmsg").textContent = r.msg; $("prmsg").className = "msg " + (r.ok ? "ok" : "bad");
+      });
+    };
+    document.addEventListener("click", function (e) {
+      var d = e.target.closest && e.target.closest("[data-prdel]");
+      if (d) { d.closest(".packrule").remove(); }
+      var sw = e.target.closest && e.target.closest(".packrule .sw");
+      if (sw) { sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true"); }
+    });
+  },
+  load: function () {
+    getJ("/console/api/packrules").then(function (d) {
+      var el = $("prlist"); if (!el) return;
+      el.innerHTML = (d.rules || []).map(function (r) { return packRuleCard(r); }).join("");
+    }).catch(function () {});
+  },
+  every: 30000
+};
+function packRuleCard(r) {
+  return '<div class="rule packrule" style="margin-bottom:8px"><div class="rrow"><span class="lbl">When item has</span><input class="inp pr-match" placeholder="keyword e.g. Idli" value="' + esc(r.match || "") + '" style="flex:1;min-width:120px"></div>' +
+    '<div class="rrow"><span class="lbl">Add item</span><input class="inp pr-add" placeholder="e.g. Sambar 150ml" value="' + esc(r.add || "") + '" style="flex:1;min-width:120px"></div>' +
+    '<div class="rrow"><span class="lbl">Quantity</span><select class="inp pr-qty"><option value="same"' + (r.qty === "same" ? " selected" : "") + '>Same as ordered</option><option value="1"' + (r.qty === "1" ? " selected" : "") + '>1</option><option value="2"' + (r.qty === "2" ? " selected" : "") + '>2</option><option value="3"' + (r.qty === "3" ? " selected" : "") + '>3</option></select>' +
+    '<button class="sw" role="switch" aria-checked="' + (r.on !== false ? "true" : "false") + '"></button>' +
+    '<button class="btn ghost sm" data-prdel="1" title="Remove">✕</button></div></div>';
+}
 VIEWS.sources = combo(["sources0", "cxsheet", "planner"], "", '<div class="panel">' + hubPart("prep", 260) + "</div>");
 
 // ---- Today › Prints: alerts, the status line, the last orders (4.16) -----------------------------
