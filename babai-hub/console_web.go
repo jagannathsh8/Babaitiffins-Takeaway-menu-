@@ -41,6 +41,7 @@ func consoleRoutes(mux *http.ServeMux) {
 	mux.Handle("/tv/", tvApp) // Dosa TV app
 	mux.HandleFunc("/window/ping", localOnly(handleWindowPing))
 	mux.HandleFunc("/window/state", localOnly(handleWindowState))
+	mux.HandleFunc("/window/scan", localOnly(handleWindowScan))
 
 	// Bridge Print area: no PIN
 	mux.HandleFunc("/console/api/state", localOnly(handleConsoleState))
@@ -168,7 +169,23 @@ func handleWindowState(w http.ResponseWriter, r *http.Request) {
 		age = time.Since(winPing).Milliseconds()
 	}
 	winMu.Unlock()
-	writeJSON(w, map[string]any{"keep": keepWindow(), "age": age, "status": consoleLine()})
+	writeJSON(w, map[string]any{"keep": keepWindow(), "age": age, "status": consoleLine(), "keyscan": getConfig().KeyScan})
+}
+
+func handleWindowScan(w http.ResponseWriter, r *http.Request) {
+	var in struct{ C string }
+	if json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&in) != nil {
+		reply(w, false, "bad")
+		return
+	}
+	code := cleanCode(in.C)
+	if !scanCodeOK(code) {
+		reply(w, false, "not an order barcode")
+		return
+	}
+	res := markFromScan("", code, "PC scanner (global hook)", "keyscan")
+	pushPCFeed(pcEvent(res, code))
+	reply(w, true, "")
 }
 
 // consoleLine: one line for the tray.

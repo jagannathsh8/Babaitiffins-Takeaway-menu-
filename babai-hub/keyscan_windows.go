@@ -8,7 +8,10 @@ package main
 // than 60 ms apart and treats the result as a scan when it ends with Enter.
 
 import (
+	"encoding/json"
+	"fmt"
 	"log"
+	"net/http"
 	"runtime"
 	"strings"
 	"sync"
@@ -26,6 +29,7 @@ var (
 	pGetMessage = ksUser32.NewProc("GetMessageW")
 	pPostThread = ksUser32.NewProc("PostThreadMessageW")
 	pGetTID     = ksKernel32.NewProc("GetCurrentThreadId")
+	pGetModule  = ksKernel32.NewProc("GetModuleHandleW")
 )
 
 const (
@@ -66,113 +70,21 @@ func wakeKeyScan() {
 	}
 }
 
+// keyScanLoop runs in the worker process (Session 0 on Windows services).
+// It does NOT install the keyboard hook here — the hook runs in the agent
+// process (--window) which has the user's desktop. This loop just tracks
+// whether keyscan is configured on, so the agent can poll /window/state.
 func keyScanLoop() {
 	for {
-		if !getConfig().KeyScan {
-			keyScanMu.Lock()
-			keyScanOn_ = false
-			keyScanMu.Unlock()
-			select {
-			case <-keyScanWake:
-			case <-time.After(5 * time.Second):
-			}
-			continue
-		}
-		err := runKeyHook(func() bool { return !getConfig().KeyScan })
-		if err != nil {
-			log.Printf("keyscan: %v", err)
-		}
+		on := getConfig().KeyScan
 		keyScanMu.Lock()
-		keyScanOn_ = false
+		keyScanOn_ = on
 		keyScanMu.Unlock()
 		select {
 		case <-keyScanWake:
-		case <-time.After(3 * time.Second):
+		case <-time.After(5 * time.Second):
 		}
 	}
-}
-
-func runKeyHook(stop func() bool) error {
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-
-	tid, _, _ := pGetTID.Call()
-
-	cb := syscall.NewCallback(func(nCode int, wParam uintptr, lParam uintptr) uintptr {
-		if nCode >= 0 && wParam == wmKeyDown {
-			kb := (*kbdllHookStruct)(unsafe.Pointer(lParam))
-			ch := vkToChar(kb.VkCode)
-			if ch != 0 {
-				ksBufMu.Lock()
-				now := time.Now()
-				if now.Sub(ksLast) > ksGap && len(ksBuf) > 0 {
-					ksBuf = ksBuf[:0]
-				}
-				if ch == '\r' {
-					if len(ksBuf) >= ksMin {
-						code := string(ksBuf)
-						go processScanCode(code)
-					}
-					ksBuf = ksBuf[:0]
-				} else {
-					if len(ksBuf) < 200 {
-						ksBuf = append(ksBuf, ch)
-					}
-				}
-				ksLast = now
-				ksBufMu.Unlock()
-			}
-		}
-		ret, _, _ := pCallNext.Call(0, uintptr(nCode), wParam, lParam)
-		return ret
-	})
-
-	h, _, err := pSetHookEx.Call(whKeyboardLL, cb, 0, 0)
-	if h == 0 {
-		return err
-	}
-	keyScanMu.Lock()
-	keyScanOn_ = true
-	keyScanMu.Unlock()
-	log.Println("keyscan: global keyboard hook active")
-
-	done := make(chan struct{})
-	defer close(done)
-	go func() {
-		t := time.NewTicker(500 * time.Millisecond)
-		defer t.Stop()
-		for {
-			select {
-			case <-done:
-				return
-			case <-t.C:
-				if stop() {
-					pPostThread.Call(tid, wmQuit, 0, 0)
-					return
-				}
-			}
-		}
-	}()
-
-	type point struct{ X, Y int32 }
-	type msg struct {
-		HWnd    uintptr
-		Message uint32
-		WParam  uintptr
-		LParam  uintptr
-		Time    uint32
-		Pt      point
-	}
-	var m msg
-	for {
-		r, _, _ := pGetMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
-		if r == 0 || r == uintptr(^uintptr(0)) {
-			break
-		}
-	}
-	pUnhookHook.Call(h)
-	log.Println("keyscan: global keyboard hook stopped")
-	return nil
 }
 
 func vkToChar(vk uint32) byte {
@@ -194,16 +106,119 @@ func vkToChar(vk uint32) byte {
 	}
 }
 
-func processScanCode(code string) {
-	code = cleanCode(strings.Map(func(r rune) rune {
-		if r < 32 || r == 127 {
-			return -1
+// agentKeyScanLoop runs in the agent process (--window) which has the user's
+// desktop. It polls the worker's /window/state for the keyscan config and
+// installs/removes the keyboard hook accordingly.
+func agentKeyScanLoop(port int) {
+	var hookStop chan struct{}
+	var hookRunning bool
+
+	c := &http.Client{Timeout: 2 * time.Second}
+	for {
+		wanted := false
+		resp, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/window/state", port))
+		if err == nil {
+			var st struct{ KeyScan bool `json:"keyscan"` }
+			json.NewDecoder(resp.Body).Decode(&st)
+			resp.Body.Close()
+			wanted = st.KeyScan
 		}
-		return r
-	}, code))
-	if !scanCodeOK(code) {
-		return
+
+		if wanted && !hookRunning {
+			hookStop = make(chan struct{})
+			hookRunning = true
+			go func(stop chan struct{}) {
+				err := runAgentKeyHook(port, stop)
+				if err != nil {
+					log.Printf("keyscan agent: %v", err)
+				}
+			}(hookStop)
+		} else if !wanted && hookRunning {
+			close(hookStop)
+			hookRunning = false
+		}
+		time.Sleep(3 * time.Second)
 	}
-	res := markFromScan("", code, "PC scanner (global hook)", "keyscan")
-	pushPCFeed(pcEvent(res, code))
 }
+
+// runAgentKeyHook installs the keyboard hook in the agent process and POSTs
+// detected scans to the worker.
+func runAgentKeyHook(port int, stop chan struct{}) error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
+	tid, _, _ := pGetTID.Call()
+	cl := &http.Client{Timeout: 5 * time.Second}
+
+	cb := syscall.NewCallback(func(nCode int, wParam uintptr, lParam uintptr) uintptr {
+		if nCode >= 0 && wParam == wmKeyDown {
+			kb := (*kbdllHookStruct)(unsafe.Pointer(lParam))
+			ch := vkToChar(kb.VkCode)
+			if ch != 0 {
+				ksBufMu.Lock()
+				now := time.Now()
+				if now.Sub(ksLast) > ksGap && len(ksBuf) > 0 {
+					ksBuf = ksBuf[:0]
+				}
+				if ch == '\r' {
+					if len(ksBuf) >= ksMin {
+						code := string(ksBuf)
+						go func() {
+							body := fmt.Sprintf(`{"c":"%s"}`, code)
+							cl.Post(fmt.Sprintf("http://127.0.0.1:%d/window/scan", port),
+								"application/json", strings.NewReader(body))
+						}()
+					}
+					ksBuf = ksBuf[:0]
+				} else {
+					if len(ksBuf) < 200 {
+						ksBuf = append(ksBuf, ch)
+					}
+				}
+				ksLast = now
+				ksBufMu.Unlock()
+			}
+		}
+		ret, _, _ := pCallNext.Call(0, uintptr(nCode), wParam, lParam)
+		return ret
+	})
+
+	hMod, _, _ := pGetModule.Call(0)
+	h, _, err := pSetHookEx.Call(whKeyboardLL, cb, hMod, 0)
+	if h == 0 {
+		return err
+	}
+	log.Println("keyscan agent: global keyboard hook active")
+
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-done:
+			return
+		case <-stop:
+			pPostThread.Call(tid, wmQuit, 0, 0)
+		}
+	}()
+
+	type point struct{ X, Y int32 }
+	type msg struct {
+		HWnd    uintptr
+		Message uint32
+		WParam  uintptr
+		LParam  uintptr
+		Time    uint32
+		Pt      point
+	}
+	var m msg
+	for {
+		r, _, _ := pGetMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
+		if r == 0 || r == uintptr(^uintptr(0)) {
+			break
+		}
+	}
+	pUnhookHook.Call(h)
+	log.Println("keyscan agent: global keyboard hook stopped")
+	return nil
+}
+
