@@ -178,7 +178,9 @@ VIEWS.dispatch = {
     var tb = '<span class="types" role="group" aria-label="Order type">' + [1, 2, 3].map(function (t) { return '<button class="box sm" data-type="' + t + '" aria-pressed="' + (D.types.indexOf(t) >= 0) + '">' + typeName(t) + ' <b data-tc="' + t + '"></b></button>'; }).join("") + "</span>";
     return '<div class="bar"><div class="seg" role="group" aria-label="Show"><button data-mode="open" aria-pressed="' + (D.mode === "open") + '">Preparing</button><button data-mode="all" aria-pressed="' + (D.mode === "all") + '">All orders</button></div>' +
       tb + '<input type="search" id="dq" class="grow" placeholder="Search: last 4 digits of order ID, or KOT number" value="' + esc(D.q) + '" aria-label="Search">' +
-      '<button class="box" id="dsort" aria-pressed="' + (D.sort === "old") + '">Longest waiting first</button><span class="mute" id="dcount"></span></div><div id="dlist"></div>';
+      '<button class="box" id="dsort" aria-pressed="' + (D.sort === "old") + '">Longest waiting first</button><span class="mute" id="dcount"></span>' +
+      '<div class="zoom-inline" id="zoombar"><button id="zminus">−</button><input type="range" id="zslider" min="50" max="150" step="5" value="100"><button id="zplus">+</button><span class="zv" id="zval">100%</span></div>' +
+      '</div><div id="dlist"></div>';
   },
   init: function () {
     $("main").querySelectorAll("[data-mode]").forEach(function (b) { b.onclick = function () { D.mode = b.dataset.mode; LS.set("d.mode", D.mode); render(); }; });
@@ -276,10 +278,7 @@ function drawDispatch() {
   });
   if (!list.length) { el.innerHTML = '<p class="empty">' + (D.q ? "No order matches “" + esc(D.q) + "”." : D.mode === "open" ? "Nothing waiting. New orders appear here as soon as Petpooja has them." : "No orders yet today.") + "</p>"; return; }
   if (D.mode === "all") { el.innerHTML = allOrdersTable(list); return; }
-  var zoom = +(LS.get("zoom", "100"));
   el.className = "dgrid";
-  var zoomBar = '<div class="zoom-bar"><button id="zminus">−</button><input type="range" id="zslider" min="50" max="150" step="5" value="' + zoom + '"><button id="zplus">+</button><span class="zv" id="zval">' + zoom + '%</span><button class="btn ghost sm" id="zreset">Reset</button></div>';
-  el.insertAdjacentHTML("beforebegin", (document.getElementById("zoombar") ? "" : '<div id="zoombar">' + zoomBar + '</div>'));
   el.innerHTML = list.map(function (o) {
     var c = brandColor(o.brand, o.type), start = t0(o), items = (o.items || []).filter(function (i) { return i.s !== -9; });
     return '<article class="dc" style="--c:' + c + '"><div class="t1"><div><div class="tk">' + tkHtml(o) + '</div><div class="bd">' + esc(o.brand || typeName(o.type)) + " · " + (o.printOnly ? '<span class="chip warn" title="Petpooja can\'t be read right now: shown from the print">from print</span>' : typeName(o.type)) +
@@ -1103,10 +1102,10 @@ VIEWS.keyscan = {
   },
   init: function () {
     $("keysw").onclick = function () {
-      var on = this.getAttribute("aria-checked") !== "true";
+      var sw = this, on = sw.getAttribute("aria-checked") !== "true";
       post("/console/api/keyscan", { on: on }).then(function (r) {
         $("keymsg").textContent = r.msg; $("keymsg").className = "msg " + (r.ok ? "ok" : "bad");
-        if (VIEWS.keyscan.load) VIEWS.keyscan.load();
+        if (r.ok) sw.setAttribute("aria-checked", on ? "true" : "false");
       });
     };
   },

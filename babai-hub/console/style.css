@@ -93,10 +93,10 @@ td.wrap{white-space:normal;min-width:180px}
 .dc ul span{color:var(--mute);font-family:var(--mono);margin-right:6px}
 .dc .ft{margin-top:auto;padding:6px 8px;border-top:1px solid var(--line2)}
 .dc .ft{display:flex;gap:6px}.dc .ft .btn{display:block;width:100%;box-sizing:border-box}.dc .ft .rpb{width:auto;flex:none;padding:4px 9px;font-size:14px;line-height:1;align-self:center;color:var(--mute)}
-.zoom-bar{display:flex;align-items:center;gap:8px;padding:4px 0 8px;font-size:13px;color:var(--mute)}
-.zoom-bar button{all:unset;cursor:pointer;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:6px;font-weight:700;font-size:15px;background:#fff}
-.zoom-bar input[type=range]{width:120px;accent-color:var(--acc)}
-.zoom-bar .zv{font-family:var(--mono);font-weight:600;min-width:36px;text-align:center}
+.zoom-inline{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;color:var(--mute)}
+.zoom-inline button{all:unset;cursor:pointer;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:4px;font-weight:700;font-size:13px;background:#fff}
+.zoom-inline input[type=range]{width:80px;accent-color:var(--acc)}
+.zoom-inline .zv{font-family:var(--mono);font-weight:600;min-width:30px;text-align:center;font-size:11px}
 .empty{color:var(--mute);padding:30px;text-align:center;background:#fff;border:1px dashed var(--line);border-radius:12px}
 /* Rules */
 .rule{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
