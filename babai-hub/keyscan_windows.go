@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unsafe"
@@ -111,31 +112,38 @@ func vkToChar(vk uint32) byte {
 // installs/removes the keyboard hook accordingly.
 func agentKeyScanLoop(port int) {
 	var hookStop chan struct{}
-	var hookRunning bool
+	var hookRunning atomic.Bool
 
 	c := &http.Client{Timeout: 2 * time.Second}
 	for {
 		wanted := false
 		resp, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/window/state", port))
 		if err == nil {
-			var st struct{ KeyScan bool `json:"keyscan"` }
+			var st struct {
+				KeyScan bool `json:"keyscan"`
+			}
 			json.NewDecoder(resp.Body).Decode(&st)
 			resp.Body.Close()
 			wanted = st.KeyScan
 		}
 
-		if wanted && !hookRunning {
+		if wanted && !hookRunning.Load() {
 			hookStop = make(chan struct{})
-			hookRunning = true
+			hookRunning.Store(true)
 			go func(stop chan struct{}) {
-				err := runAgentKeyHook(port, stop)
-				if err != nil {
+				defer hookRunning.Store(false) // a failed or ended hook is retried on the next poll
+				defer func() {
+					if r := recover(); r != nil {
+						log.Printf("keyscan agent: %v", r) // never take the tray down with it
+					}
+				}()
+				if err := runAgentKeyHook(port, stop); err != nil {
 					log.Printf("keyscan agent: %v", err)
 				}
 			}(hookStop)
-		} else if !wanted && hookRunning {
+		} else if !wanted && hookRunning.Load() && hookStop != nil {
 			close(hookStop)
-			hookRunning = false
+			hookStop = nil
 		}
 		time.Sleep(3 * time.Second)
 	}
