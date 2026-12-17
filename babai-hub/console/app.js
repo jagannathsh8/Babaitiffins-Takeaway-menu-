@@ -1085,6 +1085,7 @@ function hubPart(show, h) {
 function combo(keys, pre, post) {
   return {
     html: function () { return (pre || "") + keys.map(function (k) { return VIEWS[k].html(); }).join("") + (post || ""); },
+    init: function () { keys.forEach(function (k) { if (VIEWS[k].init) VIEWS[k].init(); }); },
     load: function () { keys.forEach(function (k) { if (VIEWS[k].load) VIEWS[k].load(); }); },
     every: Math.min.apply(null, keys.map(function (k) { return VIEWS[k].every || 60000; }))
   };
