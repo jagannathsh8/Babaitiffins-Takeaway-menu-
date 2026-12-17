@@ -845,7 +845,7 @@ func handlePackRules(w http.ResponseWriter, r *http.Request) {
 
 func handleKeyScanAPI(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
-		writeJSON(w, map[string]any{"on": keyScanState()})
+		writeJSON(w, map[string]any{"on": getConfig().KeyScan})
 		return
 	}
 	if !fromOwnPage(r) {
