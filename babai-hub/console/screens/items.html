@@ -116,8 +116,18 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   var KC = { types: ORDER.slice(), off: {}, group: true, old: true, cols: 0, tap: true, amber: 8, red: 15 };
   try { var sv = JSON.parse(BS.store("bs.items") || "null"); if (sv) for (var k in sv) KC[k] = sv[k]; } catch (e) {}
   function save() { BS.store("bs.items", JSON.stringify(KC)); }
-  var D = { cards: [] }, MENU = [], paired = false, pend = {}, ARM = { n: null, t: null }, pg = 0, pages = 1;
+  var D = { cards: [] }, MENU = [], SEEN = {}, lastOk = Date.now(), paired = false, pend = {}, ARM = { n: null, t: null }, pg = 0, pages = 1;
   BS.clock($("clock"));
+  try { SEEN = JSON.parse(BS.store("bs.itemsmenu") || "{}") || {}; } catch (e) { SEEN = {}; }
+  // dishes this screen has seen in orders, kept on the device: the picker can list a dish before its next order
+  function noteSeen(cards) {
+    var ch = false, tot = 0; for (var c0 in SEEN) tot += SEEN[c0].length;
+    (cards || []).forEach(function (c) { c.i.forEach(function (it) {
+      var n = String(it.n || "").replace(/^\s+|\s+$/g, ""), cn = it.c || "Other"; if (!n || tot > 3000) return;
+      var l = SEEN[cn] || (SEEN[cn] = []); if (l.indexOf(n) < 0) { l.push(n); tot++; ch = true; }
+    }); });
+    if (ch) BS.store("bs.itemsmenu", JSON.stringify(SEEN));
+  }
 
   function dev() { if (BS.q.dev) return BS.q.dev; var d = BS.store("bs.dev"); if (!d) { d = "browser-" + Math.random().toString(36).slice(2, 8); BS.store("bs.dev", d); } return d; }
   function num(q) { return Math.round(q * 10) / 10; }
@@ -249,6 +259,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   function catalog() {
     var m = {}, out = [];
     MENU.forEach(function (c) { m[c.name] = c.items.slice(); });
+    for (var sc in SEEN) { (m[sc] = m[sc] || []); SEEN[sc].forEach(function (n) { if (m[sc].indexOf(n) < 0) m[sc].push(n); }); }
     D.cards.forEach(function (c) { c.i.forEach(function (it) { var n = String(it.n || "").replace(/^\s+|\s+$/g, ""), cn = it.c || "Other"; if (!n) return; (m[cn] = m[cn] || []); if (m[cn].indexOf(n) < 0) m[cn].push(n); }); });
     Object.keys(m).sort().forEach(function (c) { out.push({ name: c, items: m[c].sort() }); });
     return out;
@@ -263,7 +274,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
     var all = c.items.every(isOn);
     $("its").innerHTML = '<div class="row"><b>' + BS.esc(c.name) + '</b><label class="it' + (all ? " on" : "") + '" style="margin:0"><input type="checkbox" id="sall"' + (all ? " checked" : "") + "> Select all</label></div>" +
       c.items.map(function (n) { return '<label class="it' + (isOn(n) ? " on" : "") + '"><input type="checkbox" data-i="' + BS.esc(n) + '"' + (isOn(n) ? " checked" : "") + "> " + BS.esc(n) + "</label>"; }).join("") +
-      '<p class="note">Tick the dishes this screen should show. A dish you untick never appears here, even when it is in an order.</p>';
+      '<p class="note">Tick the dishes this screen should show. A dish you untick never appears here, even when it is in an order.' + (MENU.length ? "" : " This screen learns dishes as they come in orders: a dish not listed yet appears after its first order.") + "</p>";
   }
   function openPanel() {
     DR = {}; for (var n in KC.off) if (KC.off[n]) DR[n] = 1;
@@ -290,7 +301,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   window.babaiBack = function () { if (!$("ov").hidden) { $("ov").hidden = true; return true; } return false; };
 
   function onData(j) {
-    D = j; paired = !!j.paired; if (paired) $("pair").hidden = true;
+    D = j; lastOk = Date.now(); noteSeen(j.cards); paired = !!j.paired; if (paired) $("pair").hidden = true;
     var ids = {}; (j.cards || []).forEach(function (c) { c.i.forEach(function (it) { if (it.r) delete pend[it.id]; ids[it.id] = 1; }); });
     for (var p in pend) if (!ids[p] || Date.now() - pend[p] > 20000) delete pend[p];
     draw();
@@ -299,6 +310,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   BS.onresize = function () { size(); draw(); };
   size();
   BS.poll("/screens/api/kitchen", 2000, onData);
+  setInterval(function () { if (Date.now() - lastOk > 25000 && window.BabaiApp && BabaiApp.offline) { lastOk = Date.now(); try { BabaiApp.offline(); } catch (e) {} } }, 5000);
   BS.get("/screens/api/menu", function (err, j) { if (!err && j.cats) MENU = j.cats; });
   setInterval(function () { if (pages > 1) { pg++; draw(); } else draw(); }, 10000);
 })();

@@ -298,7 +298,26 @@ public class MainActivity extends Activity {
     private void loadScreen() {
         if (inSetup || web == null) return;
         h.removeCallbacks(retry);
+        if ("items".equals(P.getString("screen", ""))) { // 1.8: the Items KDS page is inside the app; its data comes from the Console's kitchen feed
+            String page = asset("items.html");
+            if (page != null) { web.loadDataWithBaseURL(screenUrl(), page, "text/html", "UTF-8", null); return; }
+        }
         web.loadUrl(screenUrl());
+    }
+
+    private String asset(String name) {
+        java.io.InputStream in = null;
+        try {
+            in = getAssets().open(name);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (in != null) try { in.close(); } catch (Exception ignored) {}
+        }
     }
 
     private void failed(String why) {
@@ -384,6 +403,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String key() { return P.getString("key", ""); }
         @JavascriptInterface public void setKey(String k) { P.edit().putString("key", k).apply(); }
         @JavascriptInterface public String version() { return Version.NAME; }
+        /** The embedded Items KDS page lost the Console for a while: show the reconnect notice and look for the PC. */
+        @JavascriptInterface public void offline() { h.post(new Runnable() { @Override public void run() { if (!inSetup && web != null) failed("no answer from the Console"); } }); }
     }
 
     // ---- setup ----------------------------------------------------------------------------------

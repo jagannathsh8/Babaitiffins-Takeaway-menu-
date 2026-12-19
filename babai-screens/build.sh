@@ -30,6 +30,11 @@ mkdir -p "$WORK/proj"
 sed -e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$VERSION_CODE\"/" -e "s/android:versionName=\"[^\"]*\"/android:versionName=\"$VERSION_NAME\"/" "$HERE/AndroidManifest.xml" > "$WORK/proj/AndroidManifest.xml"
 cp -r "$HERE/res" "$WORK/proj/res"
 mkdir -p "$WORK/proj/assets" && cp -r "$BOARD/assets/babai_board" "$WORK/proj/assets/" # the board's fonts (OFL) and pictures
+# Items KDS (1.8): the app carries its own copy of the page (with the shared style and script inside), so it
+# works with the Console already installed; it reads the open orders from the Console's kitchen feed
+SCR="$HERE/../babai-hub/console/screens"
+mkdir -p "$WORK/inline" && javac -nowarn --release 8 -d "$WORK/inline" "$HERE/tools/Inline.java"
+java -cp "$WORK/inline" Inline "$SCR/items.html" "$SCR/common.css" "$SCR/common.js" "$WORK/proj/assets/items.html"
 cat > "$WORK/proj/apktool.yml" <<YML
 version: 2.10.0
 apkFileName: BabaiScreens.apk
