@@ -9,6 +9,7 @@ small frame (about 125 KB) around the screens the **Babai Console** (4.6+) serve
 | Dosa order status TV | `/screens/dosa` |
 | Pick-up TV | `/screens/pickup` |
 | Kitchen screen | `/screens/kitchen` |
+| Items KDS | `/screens/items` |
 | Dosa barker | `/barker` (one tawa: `?tawa=2`) |
 
 All rules run on the Console, from its Petpooja read. The app:

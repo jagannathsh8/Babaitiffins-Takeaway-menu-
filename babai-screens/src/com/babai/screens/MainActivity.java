@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
             {"dosaweb", "Dosa order status TV (classic)", "The earlier dine-in dosa screen, from the Console"},
             {"pickup", "Pick-up TV", "Pick-up tokens with their dishes, waiting and ready"},
             {"kitchen", "Kitchen screen", "Tick dishes, Food ready, dispatch (set up with the gear)"},
+            {"items", "Items KDS", "Dish totals across open orders; choose order types, categories and dishes"},
             {"barker", "Dosa barker", "Tawa by tawa for the dosa master, tap or foot pedal"},
     };
     private static final int YELLOW = 0xFFF9BC21, BLACK = 0xFF171717, CREAM = 0xFFFFF6DF, GREEN = 0xFF568B60, RED = 0xFFB91C1C;

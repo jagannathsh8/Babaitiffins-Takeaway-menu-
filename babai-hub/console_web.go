@@ -533,7 +533,13 @@ func handleRules(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleMenu: order types, brands and the menu (categories with their items) for the rule chips.
-func handleMenu(w http.ResponseWriter, r *http.Request) {
+type menuCat struct {
+	Name  string   `json:"name"`
+	Items []string `json:"items"`
+}
+
+// menuCatalog: every category and dish Petpooja has sent this PC (stock list, open orders, history).
+func menuCatalog() []menuCat {
 	cats := map[string]map[string]bool{}
 	add := func(c, n string) {
 		c, n = strings.TrimSpace(c), strings.TrimSpace(n)
@@ -563,6 +569,21 @@ func handleMenu(w http.ResponseWriter, r *http.Request) {
 			add(c, n)
 		}
 	}
+	var out []menuCat
+	for c, m := range cats {
+		var items []string
+		for n := range m {
+			items = append(items, n)
+		}
+		sort.Strings(items)
+		out = append(out, menuCat{c, items})
+	}
+	sort.Slice(out, func(a, b int) bool { return out[a].Name < out[b].Name })
+	return out
+}
+
+func handleMenu(w http.ResponseWriter, r *http.Request) {
+	out := menuCatalog()
 	brands := map[string]bool{"Swiggy": true, "Zomato": true, "Ownly": true, "Toing By Swiggy": true, "Go Self Service": true, "Magicpin": true}
 	for _, o := range ordersSnapshot(time.Now().AddDate(0, 0, -2)) {
 		for _, b := range o.Brands {
@@ -571,20 +592,6 @@ func handleMenu(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	type cat struct {
-		Name  string   `json:"name"`
-		Items []string `json:"items"`
-	}
-	var out []cat
-	for c, m := range cats {
-		var items []string
-		for n := range m {
-			items = append(items, n)
-		}
-		sort.Strings(items)
-		out = append(out, cat{c, items})
-	}
-	sort.Slice(out, func(a, b int) bool { return out[a].Name < out[b].Name })
 	var bl []string
 	for b := range brands {
 		bl = append(bl, b)

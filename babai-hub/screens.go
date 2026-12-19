@@ -6,6 +6,7 @@ package main
 //	                         /screens/dosa     dosa order status TV (dine-in tokens, dosa wait)
 //	                         /screens/pickup   pick-up TV (tokens with their dishes)
 //	                         /screens/kitchen  kitchen screen (tick dishes, Food ready, dispatch)
+//	                         /screens/items    Items KDS (dish totals across open orders, per-screen picker)
 //	                         /barker           dosa barker (barker.go)
 //
 // The app is only a frame around these pages: every rule runs here, on the Console, from the same
@@ -30,7 +31,7 @@ import (
 	"time"
 )
 
-var screenPages = map[string]string{"rider": "rider.html", "dosa": "dosa.html", "pickup": "pickup.html", "kitchen": "kitchen.html", "": "index.html"}
+var screenPages = map[string]string{"rider": "rider.html", "dosa": "dosa.html", "pickup": "pickup.html", "kitchen": "kitchen.html", "items": "items.html", "": "index.html"}
 
 func screensRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/screens", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/screens/", http.StatusFound) })
@@ -38,6 +39,7 @@ func screensRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/screens/api/dosa", screenGet(handleScreenDosa))
 	mux.HandleFunc("/screens/api/pickup", screenGet(handleScreenPickup))
 	mux.HandleFunc("/screens/api/kitchen", screenGet(handleScreenKitchen))
+	mux.HandleFunc("/screens/api/menu", screenGet(handleScreenMenu)) // Items KDS: the category and dish picker
 	mux.HandleFunc("/screens/api/rider", screenGet(handleRider))
 	mux.HandleFunc("/screens/api/hello", screenGet(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"ok": true, "hub": version, "outlet": getConfig().Outlet, "app": screensAppInfo()})
@@ -567,6 +569,11 @@ func handleScreenKitchen(w http.ResponseWriter, r *http.Request) {
 	cards, cats := kitchenCards(kots)
 	_, paired := screenKeyOK(r)
 	writeJSON(w, map[string]any{"ok": ppFresh(), "now": time.Now().UnixMilli(), "skew": clockSkew(), "cards": cards, "cats": cats, "paired": paired})
+}
+
+// handleScreenMenu: every category with its dishes, for the Items KDS picker (read-only).
+func handleScreenMenu(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, map[string]any{"cats": menuCatalog()})
 }
 
 // handleScreenReady: POST {kot, items:[item ids]} (no items: every dish of the KOT) -> Food ready
