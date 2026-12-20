@@ -29,9 +29,9 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
 .mini{border:.12em solid var(--line);background:var(--panel);border-radius:.55em;padding:.2em .6em;font-weight:800;font-size:.95em;min-height:2.2em}
 .clk{font-weight:800;font-size:1.4em;min-width:3.2em;text-align:right}
 #board{-webkit-flex:1;flex:1;min-height:0;overflow:hidden;position:relative}
-.gr{display:grid;width:100%}
-.tile{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;grid-template-areas:"cat cat" "nm ql" "meta ql";-webkit-align-content:stretch;align-content:stretch;border:.12em solid var(--ink);border-radius:.6em;background:var(--tile);padding:.3em .6em;margin:0;overflow:hidden;box-sizing:border-box;cursor:pointer;min-width:0}
-.tile .cat{grid-area:cat;font-size:.55em;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;min-height:1.3em}
+.sec{display:block}.gr{display:grid;width:100%}
+.ch{margin:0;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;background:var(--ink);color:var(--bg);font-weight:800;font-size:1em;letter-spacing:.06em;text-transform:uppercase;border-radius:.45em;padding:0 .6em;white-space:nowrap;overflow:hidden;box-sizing:border-box}.ch span{color:var(--yel);margin-left:.8em}
+.tile{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;grid-template-areas:"nm ql" "meta ql";-webkit-align-content:stretch;align-content:stretch;border:.12em solid var(--ink);border-radius:.6em;background:var(--tile);padding:.3em .6em;margin:0;overflow:hidden;box-sizing:border-box;cursor:pointer;min-width:0}
 .tile .nm{grid-area:nm;font-weight:800;font-size:1.15em;line-height:1.1;-webkit-align-self:center;align-self:center;min-width:0;overflow-wrap:anywhere;word-wrap:break-word}
 .tile .ql{grid-area:ql;font-weight:800;font-size:2.5em;line-height:1;-webkit-align-self:center;align-self:center;padding-left:.25em;text-align:right}
 .tile .meta{grid-area:meta;font-size:.8em;color:var(--mute);line-height:1.25;min-width:0}
@@ -109,7 +109,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
 (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
-  var CH = { I: "Dine in", D: "Delivery", P: "Pick up", S: "Self service" }, ORDER = ["I", "D", "P", "S"];
+  var SH = { I: "Dine", D: "Delivery", P: "Pick up", S: "Self" }, CH = { I: "Dine in", D: "Delivery", P: "Pick up", S: "Self service" }, ORDER = ["I", "D", "P", "S"];
   var KC = { types: ORDER.slice(), off: {}, group: true, old: true, cols: 0, tap: true, amber: 8, red: 15, maxh: 0 };
   try { var sv = JSON.parse(BS.store("bs.items") || "null"); if (sv) for (var k in sv) KC[k] = sv[k]; } catch (e) {}
   function save() { BS.store("bs.items", JSON.stringify(KC)); }
@@ -157,27 +157,52 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   function mins(at) { return Math.floor(BS.since(at, true) / 60); }
   function tile(r) {
     var m = mins(r.at), cl = m >= KC.red ? " late" : m >= KC.amber ? " slow" : "", armed = ARM.n === r.n;
-    var chips = ORDER.filter(function (t) { return r.T[t]; }).map(function (t) { return '<span class="chip t-' + t + '">' + CH[t] + " " + num(r.T[t]) + "</span>"; }).join("");
-    return '<div class="tile' + cl + (armed ? " arm" : "") + '" role="button" tabindex="0" data-n="' + BS.esc(r.n) + '">' + (KC.group ? '<span class="cat">' + BS.esc(r.c) + "</span>" : "") +
+    var chips = ORDER.filter(function (t) { return r.T[t]; }).map(function (t) { return '<span class="chip t-' + t + '">' + SH[t] + " " + num(r.T[t]) + "</span>"; }).join("");
+    return '<div class="tile' + cl + (armed ? " arm" : "") + '" role="button" tabindex="0" data-n="' + BS.esc(r.n) + '">' +
       '<span class="nm">' + BS.esc(r.n) + '</span><span class="ql">' + num(r.q) + '</span><span class="meta">' +
       (armed ? "TAP AGAIN: mark " + num(r.q) + " made" : chips + '<span class="age ' + (m >= KC.red ? "l" : m >= KC.amber ? "w" : "") + '">' + m + " min</span>") + "</span></div>";
   }
-  function build(list, c) { return '<div class="gr" style="grid-template-columns:repeat(' + c + ',minmax(0,1fr))">' + list.map(tile).join("") + "</div>"; }
-
-  // ---- fit: every dish is one equal card in a grid that fills the board; find the columns and the biggest text where nothing is cut off
-  function gapPx() { return Math.max(4, (parseFloat(document.body.style.fontSize) || 16) * .35); }
-  function setf(bd, gr, f, rows) {
-    var g = gapPx(), H = bd.clientHeight, rh = Math.min((H - (rows - 1) * g) / rows, f * 5.4);
-    bd.style.fontSize = f + "px"; gr.style.gridGap = g + "px"; gr.style.gap = g + "px"; gr.style.gridAutoRows = rh + "px";
+  // one section per category (a name bar, then its dishes as cards); one plain section when Group is off
+  function build(list, c) {
+    var secs = [], by = {};
+    if (!KC.group) secs.push({ n: "", l: list });
+    else list.forEach(function (r) { if (!by[r.c]) { by[r.c] = { n: r.c, l: [] }; secs.push(by[r.c]); } by[r.c].l.push(r); });
+    return secs.map(function (x) {
+      var q = x.l.reduce(function (t, r) { return t + r.q; }, 0);
+      return '<div class="sec">' + (x.n ? '<h2 class="ch"><b>' + BS.esc(x.n) + "</b><span>" + num(q) + "</span></h2>" : "") +
+        '<div class="gr" style="grid-template-columns:repeat(' + c + ',minmax(0,1fr))">' + x.l.map(tile).join("") + "</div></div>";
+    }).join("");
   }
-  function ok(gr) { var t = gr.children; for (var i = 0; i < t.length; i++) if (t[i].scrollHeight > t[i].clientHeight + 1 || t[i].scrollWidth > t[i].clientWidth + 1) return false; return true; }
+
+  // ---- fit: the cards share the board height equally; find the columns and the biggest text where nothing is cut off
+  function gapPx() { return Math.max(4, (parseFloat(document.body.style.fontSize) || 16) * .35); }
+  function setf(bd, f, c) {
+    var g = gapPx(), H = bd.clientHeight, S = bd.children, rows = 0, heads = 0, i;
+    for (i = 0; i < S.length; i++) { var n = S[i].lastChild.children.length; rows += Math.ceil(n / c); if (S[i].firstChild !== S[i].lastChild) heads++; }
+    var hh = f * 1.35, used = heads * hh + (S.length - 1) * g * 1.5, gaps = 0;
+    for (i = 0; i < S.length; i++) gaps += (Math.ceil(S[i].lastChild.children.length / c) - 1) * g;
+    var rh = Math.max(1, Math.min((H - used - gaps) / rows, f * 5.4));
+    bd.style.fontSize = f + "px";
+    for (i = 0; i < S.length; i++) {
+      var gr = S[i].lastChild, hd = S[i].firstChild;
+      gr.style.gridGap = g + "px"; gr.style.gap = g + "px"; gr.style.gridAutoRows = rh + "px";
+      S[i].style.marginTop = i ? g * 1.5 + "px" : "0";
+      if (hd !== gr) { hd.style.height = hh + "px"; hd.style.marginBottom = g * .6 + "px"; hd.style.lineHeight = hh + "px"; }
+    }
+    return rh;
+  }
+  function ok(bd) {
+    if (bd.scrollHeight > bd.clientHeight + 1) return false;
+    var t = bd.querySelectorAll(".tile,.ch"), i; for (i = 0; i < t.length; i++) if (t[i].scrollHeight > t[i].clientHeight + 1 || t[i].scrollWidth > t[i].clientWidth + 1) return false;
+    return true;
+  }
   function best(bd, list, c, MIN, MAX) {
-    bd.innerHTML = build(list, c); var gr = bd.firstChild, rows = Math.ceil(list.length / c), hi = MAX;
-    setf(bd, gr, hi, rows); if (ok(gr)) return hi;
-    setf(bd, gr, MIN, rows); if (!ok(gr)) return 0;
+    bd.innerHTML = build(list, c); var hi = MAX;
+    setf(bd, hi, c); if (ok(bd)) return hi;
+    setf(bd, MIN, c); if (!ok(bd)) return 0;
     var lo = MIN, h = hi;
-    for (var i = 0; i < 9; i++) { var m = (lo + h) / 2; setf(bd, gr, m, rows); if (ok(gr)) lo = m; else h = m; }
-    setf(bd, gr, lo, rows); return lo;
+    for (var i = 0; i < 9; i++) { var m = (lo + h) / 2; setf(bd, m, c); if (ok(bd)) lo = m; else h = m; }
+    setf(bd, lo, c); return lo;
   }
   function draw() {
     var f = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-n");
