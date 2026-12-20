@@ -31,11 +31,10 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
 #board{-webkit-flex:1;flex:1;min-height:0;overflow:hidden;position:relative}
 .col{float:left;display:block;overflow:hidden}
 .cat{margin:0;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;font-weight:800;font-size:.95em;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);border-bottom:.14em solid var(--ink);white-space:nowrap;overflow:hidden;box-sizing:border-box}.cat span{margin-left:.8em}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;-webkit-align-content:center;align-content:center;overflow:hidden;box-sizing:border-box;cursor:pointer;padding:0 .25em;margin:0}
-.row .nm{grid-column:1;grid-row:1;font-weight:800;font-size:1.15em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:clip}
-.row .ql{grid-column:2;grid-row:1 / span 2;-webkit-align-self:center;align-self:center;font-weight:800;font-size:1.9em;line-height:1;padding-left:.4em;text-align:right}
-.row .sb{grid-column:1;grid-row:2;font-size:.68em;color:var(--mute);line-height:1.2;white-space:nowrap;overflow:hidden}
-.row.arm{background:var(--yel)}.row.arm .sb{color:var(--ink)}.row:focus{outline:.2em solid var(--ink);outline-offset:-.1em;background:var(--hl)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;-webkit-align-items:center;align-items:center;overflow:hidden;box-sizing:border-box;cursor:pointer;padding:0 .25em;margin:0}
+.row .nm{font-weight:800;font-size:1.2em;line-height:1.2;white-space:nowrap;overflow:hidden}
+.row .ql{font-weight:800;font-size:1.6em;line-height:.95;padding-left:.4em;text-align:right}
+.row.arm{background:var(--yel)}.row:focus{outline:.2em solid var(--ink);outline-offset:-.1em;background:var(--hl)}
 .empty{width:100%;padding:3em .8em;text-align:center;color:var(--mute);border:.12em dashed var(--line);border-radius:.8em;font-size:1.2em}
 .pair{background:#fff7df;border-bottom:.12em solid var(--yel);padding:.5em .8em;margin:0 0 .5em;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-flex-wrap:wrap;flex-wrap:wrap;font-size:.95em}
 .pair>*{margin-right:.6em}.pair input{font:inherit;font-weight:800;width:6em;padding:.2em .4em;letter-spacing:.2em}
@@ -152,10 +151,8 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   function stale(c) { return KC.maxh > 0 && BS.since(c.c, true) >= KC.maxh * 3600; }
   function mins(at) { return Math.floor(BS.since(at, true) / 60); }
   function row(r, rh) {
-    var m = mins(r.at), armed = ARM.n === r.n;
-    var sb = ORDER.filter(function (t) { return r.T[t]; }).map(function (t) { return SH[t] + " " + num(r.T[t]); }).join(" · ") + " · " + m + " min";
-    return '<div class="row' + (armed ? " arm" : "") + '" role="button" tabindex="0" data-n="' + BS.esc(r.n) + '" style="height:' + rh + 'px"><span class="nm">' + BS.esc(r.n) + '</span><span class="ql">' + num(r.q) + '</span><span class="sb">' +
-      (armed ? "TAP AGAIN: mark " + num(r.q) + " made" : BS.esc(sb)) + "</span></div>";
+    var armed = ARM.n === r.n;
+    return '<div class="row' + (armed ? " arm" : "") + '" role="button" tabindex="0" data-n="' + BS.esc(r.n) + '" style="height:' + rh + 'px"><span class="nm">' + BS.esc(r.n) + (armed ? " · TAP AGAIN: made" : "") + '</span><span class="ql">' + num(r.q) + "</span></div>";
   }
   function secs(list) {
     var out = [], by = {};
@@ -197,10 +194,12 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
     return true;
   }
   function tryf(bd, list, C, f) {
-    var rh = Math.round(f * 2.55), hh = Math.round(f * 1.7), cols = layout(list, C, rh, hh, bd.clientHeight - 2);
+    var rh = Math.round(f * 2.1), hh = Math.round(f * 1.7), cols = layout(list, C, rh, hh, bd.clientHeight - 2);
     if (!cols) return false;
     bd.style.fontSize = f + "px"; bd.style.setProperty("--gap", gapPx() + "px"); bd.innerHTML = render(cols, rh, hh);
     var cs = bd.children, n = cs.length, w = Math.floor((bd.clientWidth - (n - 1) * gapPx()) / n); for (var i = 0; i < n; i++) { cs[i].style.width = w + "px"; cs[i].style.marginRight = i < n - 1 ? gapPx() + "px" : "0"; }
+    var nm = bd.querySelectorAll(".nm"); // a long dish name shrinks a little on its own row instead of shrinking the whole screen
+    for (var j = 0; j < nm.length; j++) if (nm[j].scrollWidth > nm[j].clientWidth + 1) nm[j].style.fontSize = Math.max(.7, nm[j].clientWidth / nm[j].scrollWidth * .96) * 1.2 + "em";
     return ok(bd);
   }
   function best(bd, list, C, MIN, MAX) {
