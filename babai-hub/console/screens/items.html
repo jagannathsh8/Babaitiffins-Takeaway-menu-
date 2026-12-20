@@ -166,16 +166,15 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   // plain text columns: categories are stacked top to bottom; a short category goes under another one when it fits,
   // a long one carries on into the next column. Returns null when it cannot be placed in C columns of height H.
   function layout(list, C, rh, hh, H) {
-    var bl = secs(list).sort(function (x, y) { return y.l.length - x.l.length; }), cols = [], i, j;
+    var qt = function (x) { return x.l.reduce(function (t, r) { return t + r.q; }, 0); };
+    var bl = secs(list).sort(function (x, y) { return y.l.length - x.l.length || qt(y) - qt(x); }), cols = [], i, j;
     for (i = 0; i < C; i++) cols.push({ used: 0, parts: [] });
+    // the next place: an empty column first (biggest category in the first column, the second biggest in the next ...), then the column with most room below
+    function spot() { var c = null; for (j = 0; j < C; j++) if (!cols[j].parts.length) return cols[j]; for (j = 0; j < C; j++) if (!c || H - cols[j].used > H - c.used) c = cols[j]; return c; }
     for (i = 0; i < bl.length; i++) {
-      var b = bl[i], hd = b.n ? hh : 0, need = hd + b.l.length * rh, pick = null;
-      for (j = 0; j < C; j++) if (H - cols[j].used >= need - .5 && (!pick || cols[j].used > pick.used)) pick = cols[j];
-      if (pick) { pick.parts.push({ n: b.n, l: b.l, c: false }); pick.used += need; continue; }
-      var rest = b.l.slice(), first = true;
+      var b = bl[i], hd = b.n ? hh : 0, rest = b.l.slice(), first = true;
       while (rest.length) {
-        var bc = cols[0]; for (j = 1; j < C; j++) if (H - cols[j].used > H - bc.used) bc = cols[j];
-        var fit = Math.floor((H - bc.used - hd) / rh); if (fit < 1) return null;
+        var bc = spot(), fit = Math.floor((H - bc.used - hd) / rh); if (fit < 1) return null;
         var take = rest.splice(0, fit); bc.parts.push({ n: b.n, l: take, c: !first }); bc.used += hd + take.length * rh; first = false;
       }
     }
