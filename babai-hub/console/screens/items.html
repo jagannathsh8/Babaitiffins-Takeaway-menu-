@@ -28,18 +28,14 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
 #types{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}#types .ty{margin:0 .4em 0 0}
 .mini{border:.12em solid var(--line);background:var(--panel);border-radius:.55em;padding:.2em .6em;font-weight:800;font-size:.95em;min-height:2.2em}
 .clk{font-weight:800;font-size:1.4em;min-width:3.2em;text-align:right}
-#board{-webkit-flex:1;flex:1;min-height:0;overflow:hidden;position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start}
-.sec{display:block;min-width:0}.gr{display:grid;-webkit-grid-auto-flow:column;grid-auto-flow:column;width:100%}
-.ch{margin:0;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;background:var(--ink);color:var(--bg);font-weight:800;font-size:1em;letter-spacing:.06em;text-transform:uppercase;border-radius:.45em;padding:0 .6em;white-space:nowrap;overflow:hidden;box-sizing:border-box}.ch span{color:var(--yel);margin-left:.8em}
-.tile{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;grid-template-areas:"nm ql" "meta ql";-webkit-align-content:stretch;align-content:stretch;border:.12em solid var(--ink);border-radius:.6em;background:var(--tile);padding:.3em .6em;margin:0;overflow:hidden;box-sizing:border-box;cursor:pointer;min-width:0}
-.tile .nm{grid-area:nm;font-weight:800;font-size:1.15em;line-height:1.1;-webkit-align-self:center;align-self:center;min-width:0;overflow-wrap:anywhere;word-wrap:break-word}
-.tile .ql{grid-area:ql;font-weight:800;font-size:2em;line-height:1;-webkit-align-self:center;align-self:center;padding-left:.25em;text-align:right}
-.tile .meta{grid-area:meta;font-size:.8em;color:var(--mute);line-height:1.25;min-width:0}
-.chip{display:inline-block;border-radius:.4em;padding:0 .3em;margin:0 .3em 0 0;font-weight:800;font-size:.95em;border:.1em solid currentColor;white-space:nowrap}
-.t-D{color:var(--ok)}.t-P{color:var(--warn)}.t-I,.t-S{color:var(--mute)}
-.age{font-weight:800;white-space:nowrap;color:var(--ink)}.age.w{color:var(--warn)}.age.l{color:var(--bad)}
-.tile.slow{border-color:var(--warn);box-shadow:inset .4em 0 0 var(--warn)}.tile.late{border-color:var(--bad);box-shadow:inset .4em 0 0 var(--bad);background:#fdeceb}
-.tile.arm{background:var(--yel)}.tile.arm .meta{color:var(--ink)}.tile:focus{outline:.2em solid var(--yel);outline-offset:.1em}
+#board{-webkit-flex:1;flex:1;min-height:0;overflow:hidden;position:relative}
+.col{float:left;display:block;overflow:hidden}
+.cat{margin:0;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;font-weight:800;font-size:.95em;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);border-bottom:.14em solid var(--ink);white-space:nowrap;overflow:hidden;box-sizing:border-box}.cat span{margin-left:.8em}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;-webkit-align-content:center;align-content:center;overflow:hidden;box-sizing:border-box;cursor:pointer;padding:0 .25em;margin:0}
+.row .nm{grid-column:1;grid-row:1;font-weight:800;font-size:1.15em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.row .ql{grid-column:2;grid-row:1 / span 2;-webkit-align-self:center;align-self:center;font-weight:800;font-size:1.9em;line-height:1;padding-left:.4em;text-align:right}
+.row .sb{grid-column:1;grid-row:2;font-size:.68em;color:var(--mute);line-height:1.2;white-space:nowrap;overflow:hidden}
+.row.arm{background:var(--yel)}.row.arm .sb{color:var(--ink)}.row:focus{outline:.2em solid var(--ink);outline-offset:-.1em;background:var(--hl)}
 .empty{width:100%;padding:3em .8em;text-align:center;color:var(--mute);border:.12em dashed var(--line);border-radius:.8em;font-size:1.2em}
 .pair{background:#fff7df;border-bottom:.12em solid var(--yel);padding:.5em .8em;margin:0 0 .5em;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-flex-wrap:wrap;flex-wrap:wrap;font-size:.95em}
 .pair>*{margin-right:.6em}.pair input{font:inherit;font-weight:800;width:6em;padding:.2em .4em;letter-spacing:.2em}
@@ -109,7 +105,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
 (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
-  var SH = { I: "Dine", D: "Delivery", P: "Pick up", S: "Self" }, CH = { I: "Dine in", D: "Delivery", P: "Pick up", S: "Self service" }, ORDER = ["I", "D", "P", "S"];
+  var SH = { I: "Dine", D: "Deliv", P: "Pick", S: "Self" }, CH = { I: "Dine in", D: "Delivery", P: "Pick up", S: "Self service" }, ORDER = ["I", "D", "P", "S"];
   var KC = { types: ORDER.slice(), off: {}, group: true, old: true, cols: 0, tap: true, amber: 8, red: 15, maxh: 0 };
   try { var sv = JSON.parse(BS.store("bs.items") || "null"); if (sv) for (var k in sv) KC[k] = sv[k]; } catch (e) {}
   function save() { BS.store("bs.items", JSON.stringify(KC)); }
@@ -155,87 +151,94 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   }
   function stale(c) { return KC.maxh > 0 && BS.since(c.c, true) >= KC.maxh * 3600; }
   function mins(at) { return Math.floor(BS.since(at, true) / 60); }
-  function tile(r) {
-    var m = mins(r.at), cl = m >= KC.red ? " late" : m >= KC.amber ? " slow" : "", armed = ARM.n === r.n;
-    var chips = ORDER.filter(function (t) { return r.T[t]; }).map(function (t) { return '<span class="chip t-' + t + '">' + SH[t] + " " + num(r.T[t]) + "</span>"; }).join("");
-    return '<div class="tile' + cl + (armed ? " arm" : "") + '" role="button" tabindex="0" data-n="' + BS.esc(r.n) + '">' +
-      '<span class="nm">' + BS.esc(r.n) + '</span><span class="ql">' + num(r.q) + '</span><span class="meta">' +
-      (armed ? "TAP AGAIN: mark " + num(r.q) + " made" : chips + '<span class="age ' + (m >= KC.red ? "l" : m >= KC.amber ? "w" : "") + '">' + m + " min</span>") + "</span></div>";
+  function row(r, rh) {
+    var m = mins(r.at), armed = ARM.n === r.n;
+    var sb = ORDER.filter(function (t) { return r.T[t]; }).map(function (t) { return SH[t] + " " + num(r.T[t]); }).join(" · ") + " · " + m + " min";
+    return '<div class="row' + (armed ? " arm" : "") + '" role="button" tabindex="0" data-n="' + BS.esc(r.n) + '" style="height:' + rh + 'px"><span class="nm">' + BS.esc(r.n) + '</span><span class="ql">' + num(r.q) + '</span><span class="sb">' +
+      (armed ? "TAP AGAIN: mark " + num(r.q) + " made" : BS.esc(sb)) + "</span></div>";
   }
-  // vertical columns, one block per category (a name bar, then its dishes stacked top to bottom as small cards).
-  // A long category takes several columns, so it still fills the screen.
   function secs(list) {
     var out = [], by = {};
     if (!KC.group) return [{ n: "", l: list }];
     list.forEach(function (r) { if (!by[r.c]) { by[r.c] = { n: r.c, l: [] }; out.push(by[r.c]); } by[r.c].l.push(r); });
     return out;
   }
-  function totalCols(list, R) { return secs(list).reduce(function (t, x) { return t + Math.ceil(x.l.length / R); }, 0); }
-  function build(list, R) {
-    return secs(list).map(function (x) {
-      var q = x.l.reduce(function (t, r) { return t + r.q; }, 0), k = Math.ceil(x.l.length / R);
-      return '<div class="sec" data-k="' + k + '">' + (x.n ? '<h2 class="ch"><b>' + BS.esc(x.n) + "</b><span>" + num(q) + "</span></h2>" : "") +
-        '<div class="gr">' + x.l.map(tile).join("") + "</div></div>";
+  // plain text columns: categories are stacked top to bottom; a short category goes under another one when it fits,
+  // a long one carries on into the next column. Returns null when it cannot be placed in C columns of height H.
+  function layout(list, C, rh, hh, H) {
+    var bl = secs(list).sort(function (x, y) { return y.l.length - x.l.length; }), cols = [], i, j;
+    for (i = 0; i < C; i++) cols.push({ used: 0, parts: [] });
+    for (i = 0; i < bl.length; i++) {
+      var b = bl[i], hd = b.n ? hh : 0, need = hd + b.l.length * rh, pick = null;
+      for (j = 0; j < C; j++) if (H - cols[j].used >= need - .5 && (!pick || cols[j].used > pick.used)) pick = cols[j];
+      if (pick) { pick.parts.push({ n: b.n, l: b.l, c: false }); pick.used += need; continue; }
+      var rest = b.l.slice(), first = true;
+      while (rest.length) {
+        var bc = cols[0]; for (j = 1; j < C; j++) if (H - cols[j].used > H - bc.used) bc = cols[j];
+        var fit = Math.floor((H - bc.used - hd) / rh); if (fit < 1) return null;
+        var take = rest.splice(0, fit); bc.parts.push({ n: b.n, l: take, c: !first }); bc.used += hd + take.length * rh; first = false;
+      }
+    }
+    return cols.filter(function (c) { return c.parts.length; });
+  }
+  function render(cols, rh, hh, g) {
+    return cols.map(function (c) {
+      return '<div class="col">' + c.parts.map(function (p) {
+        var q = p.l.reduce(function (t, r) { return t + r.q; }, 0);
+        return (p.n ? '<h2 class="cat" style="height:' + hh + 'px;line-height:' + Math.round(hh * .78) + 'px"><b>' + BS.esc(p.n) + (p.c ? " …" : "") + "</b><span>" + num(q) + "</span></h2>" : "") + p.l.map(function (r) { return row(r, rh); }).join("");
+      }).join("") + "</div>";
     }).join("");
   }
 
-  // ---- fit: R card rows share the board height; find the rows (so the columns) and the biggest text where nothing is cut off
-  function gapPx() { return Math.max(4, (parseFloat(document.body.style.fontSize) || 16) * .35); }
-  function setf(bd, f, R) {
-    var g = gapPx(), H = bd.clientHeight, S = bd.children, i, heads = S[0] && S[0].firstChild !== S[0].lastChild, hh = f * 1.35;
-    var rh = Math.max(1, Math.min((H - (heads ? hh + g * .6 : 0) - (R - 1) * g) / R, f * 3.3));
-    bd.style.fontSize = f + "px";
-    for (i = 0; i < S.length; i++) {
-      var gr = S[i].lastChild, hd = S[i].firstChild, k = +S[i].getAttribute("data-k");
-      S[i].style.flex = k + " 1 0px"; S[i].style.marginLeft = i ? g * 1.6 + "px" : "0";
-      gr.style.gridGap = g + "px"; gr.style.gap = g + "px";
-      gr.style.gridTemplateColumns = "repeat(" + k + ",minmax(0,1fr))"; gr.style.gridTemplateRows = "repeat(" + R + "," + rh + "px)";
-      if (hd !== gr) { hd.style.height = hh + "px"; hd.style.marginBottom = g * .6 + "px"; hd.style.lineHeight = hh + "px"; }
-    }
-  }
+  // ---- fit: the biggest text at which every category fits in C columns without scrolling
+  function gapPx() { return Math.max(6, (parseFloat(document.body.style.fontSize) || 16) * .9); }
   function ok(bd) {
     if (bd.scrollHeight > bd.clientHeight + 1 || bd.scrollWidth > bd.clientWidth + 1) return false;
-    var t = bd.querySelectorAll(".tile,.ch"), i; for (i = 0; i < t.length; i++) if (t[i].scrollHeight > t[i].clientHeight + 1 || t[i].scrollWidth > t[i].clientWidth + 1) return false;
+    var t = bd.querySelectorAll(".row,.cat,.nm,.sb"), i; for (i = 0; i < t.length; i++) if (t[i].scrollHeight > t[i].clientHeight + 1 || t[i].scrollWidth > t[i].clientWidth + 1) return false;
     return true;
   }
-  function best(bd, list, R, MIN, MAX) {
-    bd.innerHTML = build(list, R); var hi = MAX;
-    setf(bd, hi, R); if (ok(bd)) return hi;
-    setf(bd, MIN, R); if (!ok(bd)) return 0;
-    var lo = MIN, h = hi;
-    for (var i = 0; i < 9; i++) { var m = (lo + h) / 2; setf(bd, m, R); if (ok(bd)) lo = m; else h = m; }
-    setf(bd, lo, R); return lo;
+  function tryf(bd, list, C, f) {
+    var rh = Math.round(f * 2.55), hh = Math.round(f * 1.7), cols = layout(list, C, rh, hh, bd.clientHeight - 2);
+    if (!cols) return false;
+    bd.style.fontSize = f + "px"; bd.style.setProperty("--gap", gapPx() + "px"); bd.innerHTML = render(cols, rh, hh);
+    var cs = bd.children, n = cs.length, w = Math.floor((bd.clientWidth - (n - 1) * gapPx()) / n); for (var i = 0; i < n; i++) { cs[i].style.width = w + "px"; cs[i].style.marginRight = i < n - 1 ? gapPx() + "px" : "0"; }
+    return ok(bd);
+  }
+  function best(bd, list, C, MIN, MAX) {
+    if (tryf(bd, list, C, MAX)) return MAX;
+    if (!tryf(bd, list, C, MIN)) return 0;
+    var lo = MIN, h = MAX;
+    for (var i = 0; i < 9; i++) { var m = (lo + h) / 2; if (tryf(bd, list, C, m)) lo = m; else h = m; }
+    tryf(bd, list, C, lo); return lo;
   }
   function bestAny(bd, list, MIN, MAX) {
-    var bf = 0, bR = 0, cap = KC.cols || 10;
-    for (var R = 1; R <= Math.min(list.length, 40); R++) {
-      if (totalCols(list, R) > cap) continue;
-      var s = best(bd, list, R, MIN, MAX); if (s > bf + .5) { bf = s; bR = R; }
-    }
-    return { f: bf, R: bR };
+    var bf = 0, bC = 0, mx = KC.cols || 6;
+    for (var C = 1; C <= mx; C++) { var s = best(bd, list, C, MIN, MAX); if (s > bf + .5) { bf = s; bC = C; } }
+    return { f: bf, C: bC };
   }
   function draw() {
-    var f = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-n");
+    var f = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-n"), ft = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-t");
     var tc = typeCounts();
-    $("types").innerHTML = ORDER.map(function (t) { return '<button class="ty" data-t="' + t + '" aria-pressed="' + (KC.types.indexOf(t) >= 0) + '">' + CH[t] + " <b>" + num(tc[t]) + "</b></button>"; }).join("");
+    if (!$("types").firstChild) $("types").innerHTML = ORDER.map(function (t) { return '<button class="ty" data-t="' + t + '"></button>'; }).join("");
+    ORDER.forEach(function (t, i) { var b = $("types").children[i]; b.setAttribute("aria-pressed", KC.types.indexOf(t) >= 0); b.innerHTML = CH[t] + " <b>" + num(tc[t]) + "</b>"; });
     var a = agg(), tot = a.reduce(function (s, r) { return s + r.q; }, 0), bd = $("board");
     if (KC.group) a.sort(function (x, y) { return x.c < y.c ? -1 : x.c > y.c ? 1 : (KC.old ? x.at - y.at : y.q - x.q); });
     var sub = num(tot) + " to make · " + a.length + " dishes · " + (KC.types.length === 4 ? "all types" : KC.types.map(function (t) { return CH[t]; }).join(", "));
     $("grp").textContent = KC.group ? "By category" : "One list"; $("srt").textContent = KC.old ? "Oldest" : "Most qty";
     if (!a.length) { bd.style.fontSize = ""; $("sub").textContent = sub; bd.innerHTML = '<div class="empty">' + (D.cards.length ? "Nothing to make for this screen." : "No open orders.") + "</div>"; $("cl").textContent = "Cols: " + (KC.cols || "Auto"); return; }
-    var base = parseFloat(document.body.style.fontSize) || 16, MAX = base * 1.7, MIN = Math.max(10, base * .7);
+    var base = parseFloat(document.body.style.fontSize) || 16, MAX = base * 1.6, MIN = Math.max(10, base * .62);
     var r = bestAny(bd, a, MIN, MAX); pages = 1;
     if (!r.f) { // too many dishes to read on one screen: split into pages that flip by themselves
       var k = a.length;
       while (k > 1 && !(r = bestAny(bd, a.slice(0, k), MIN, MAX)).f) k--;
       pages = Math.ceil(a.length / k); pg = pg % pages;
-      a = a.slice(pg * k, pg * k + k); r = bestAny(bd, a, MIN, MAX); if (!r.f) r = { f: MIN, R: Math.max(1, Math.ceil(a.length / 6)) };
+      a = a.slice(pg * k, pg * k + k); r = bestAny(bd, a, MIN, MAX); if (!r.f) r = { f: MIN, C: KC.cols || 6 };
       sub += " · page " + (pg + 1) + "/" + pages;
     }
-    best(bd, a, r.R, MIN, MAX);
-    var bc = totalCols(a, r.R);
+    best(bd, a, r.C, MIN, MAX);
+    var bc = r.C;
     $("sub").textContent = sub; $("cl").textContent = "Cols: " + (KC.cols ? "max " + KC.cols + " (" + bc + ")" : "Auto (" + bc + ")");
-    if (f) { var t = bd.querySelectorAll(".tile"); for (var i = 0; i < t.length; i++) if (t[i].getAttribute("data-n") === f) { t[i].focus(); break; } }
+    if (f) { var t = bd.querySelectorAll(".row"); for (var i = 0; i < t.length; i++) if (t[i].getAttribute("data-n") === f) { t[i].focus(); break; } }
   }
 
   // ---- marking a dish made: sent to the Console, which marks it ready in Petpooja
@@ -256,13 +259,13 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
     toast(n + ": " + num(row.q) + " marked made.");
   }
   $("board").addEventListener("click", function (e) {
-    var t = e.target.closest(".tile"); if (!t || !KC.tap) return;
+    var t = e.target.closest(".row"); if (!t || !KC.tap) return;
     var n = t.getAttribute("data-n");
     clearTimeout(ARM.t);
     if (ARM.n === n) { ARM.n = null; made(n); return; }
     ARM.n = n; ARM.t = setTimeout(function () { ARM.n = null; draw(); }, 4000); draw();
   });
-  $("board").addEventListener("keydown", function (e) { if ((e.keyCode === 13 || e.keyCode === 32) && e.target.className.indexOf("tile") >= 0) { e.preventDefault(); e.target.click(); } });
+  $("board").addEventListener("keydown", function (e) { if ((e.keyCode === 13 || e.keyCode === 32) && e.target.className.indexOf("row") >= 0) { e.preventDefault(); e.target.click(); } });
   $("types").addEventListener("click", function (e) {
     var b = e.target.closest(".ty"); if (!b) return; var t = b.getAttribute("data-t"), i = KC.types.indexOf(t);
     if (i >= 0) KC.types.splice(i, 1); else KC.types.push(t);
