@@ -16,33 +16,30 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:BarlowC,Poppins,"Segoe UI",Roboto,sans-serif;font-weight:700;line-height:1.25;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;overflow:hidden;padding:.5em .8em}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em solid var(--yel);outline-offset:.1em}
-.top{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-align-items:center;align-items:center;padding-bottom:.5em}
-.top>*{margin:0 .5em .3em 0}
-.brand{font-weight:800;font-size:1.7em;line-height:1;letter-spacing:.02em;margin-right:.7em}
-.brand small{display:block;font-weight:700;font-size:.42em;color:var(--mute);letter-spacing:.1em;text-transform:uppercase;margin-top:.3em}
-.ty{border:.12em solid var(--ink);background:var(--panel);border-radius:.55em;padding:.3em .8em;font-weight:800;font-size:1.05em;min-height:2.4em;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.top{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-align-items:center;align-items:center;padding-bottom:.35em;font-size:.88em}
+.top>*{margin:0 .4em .2em 0}
+.brand{font-weight:800;font-size:1.5em;line-height:1;letter-spacing:.02em;margin-right:.5em}
+.brand small{display:block;font-weight:700;font-size:.62em;color:var(--mute);letter-spacing:.04em;margin-top:.3em;white-space:nowrap}
+.ty{border:.12em solid var(--ink);background:var(--panel);border-radius:.55em;padding:.2em .6em;font-weight:800;font-size:1em;min-height:2.2em;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
 .ty[aria-pressed=true]{background:var(--yel)}
-.ty b{font-weight:800;font-size:1.25em;background:var(--ink);color:var(--bg);border-radius:.3em;padding:0 .35em;min-width:1.5em;text-align:center;margin-left:.5em}
+.ty b{font-weight:800;font-size:1.2em;background:var(--ink);color:var(--bg);border-radius:.3em;padding:0 .3em;min-width:1.4em;text-align:center;margin-left:.4em}
 .ty[aria-pressed=true] b{color:var(--yel)}
 .sp{-webkit-flex:1;flex:1}
-#types{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}#types .ty{margin:0 .5em .3em 0}
-.mini{border:.12em solid var(--line);background:var(--panel);border-radius:.55em;padding:.3em .75em;font-weight:800;font-size:.95em;min-height:2.4em}
-.clk{font-weight:800;font-size:1.5em;min-width:3.2em;text-align:right}
-.sum{color:var(--mute);font-size:.85em;margin:0 0 .4em}
-#board{-webkit-flex:1;flex:1;min-height:0;overflow:hidden;padding-bottom:.4em}
-.mc{-webkit-column-count:var(--cols,3);column-count:var(--cols,3);-webkit-column-gap:.7em;column-gap:.7em}
-.ch{margin:0 0 .4em;padding:.4em .7em;background:var(--ink);color:var(--bg);font-weight:800;font-size:1.25em;letter-spacing:.04em;text-transform:uppercase;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;border-radius:.5em;-webkit-column-break-after:avoid;break-after:avoid;-webkit-column-break-inside:avoid;break-inside:avoid;page-break-inside:avoid}
-.ch:not(:first-child){margin-top:.2em}.ch span{color:var(--yel)}
-.cd{-webkit-column-break-inside:avoid;break-inside:avoid;page-break-inside:avoid;margin:0 0 .5em;border:.12em solid var(--ink);border-radius:.6em;overflow:hidden;background:var(--tile)}
-.tile{display:block;position:relative;width:100%;text-align:left;border:0;background:var(--tile);padding:.55em .75em;margin:0}
-.tile .nm{display:block;font-weight:700;font-size:1.2em;line-height:1.15;padding-right:2.6em;overflow-wrap:anywhere;word-wrap:break-word}
-.tile .ql{position:absolute;right:.6em;top:.15em;font-weight:800;font-size:3em;line-height:1.1}
-.tile .meta{display:block;font-size:.8em;color:var(--mute);margin-top:.35em;padding-right:3em}
-.chip{display:inline-block;border-radius:.4em;padding:0 .4em;margin:0 .35em .2em 0;font-weight:800;font-size:.9em;border:.1em solid currentColor}
+#types{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}#types .ty{margin:0 .4em 0 0}
+.mini{border:.12em solid var(--line);background:var(--panel);border-radius:.55em;padding:.2em .6em;font-weight:800;font-size:.95em;min-height:2.2em}
+.clk{font-weight:800;font-size:1.4em;min-width:3.2em;text-align:right}
+#board{-webkit-flex:1;flex:1;min-height:0;overflow:hidden;position:relative}
+.gr{display:grid;width:100%}
+.tile{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;grid-template-areas:"cat cat" "nm ql" "meta ql";-webkit-align-content:stretch;align-content:stretch;border:.12em solid var(--ink);border-radius:.6em;background:var(--tile);padding:.3em .6em;margin:0;overflow:hidden;box-sizing:border-box;cursor:pointer;min-width:0}
+.tile .cat{grid-area:cat;font-size:.55em;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;min-height:1.3em}
+.tile .nm{grid-area:nm;font-weight:800;font-size:1.15em;line-height:1.1;-webkit-align-self:center;align-self:center;min-width:0;overflow-wrap:anywhere;word-wrap:break-word}
+.tile .ql{grid-area:ql;font-weight:800;font-size:2.5em;line-height:1;-webkit-align-self:center;align-self:center;padding-left:.25em;text-align:right}
+.tile .meta{grid-area:meta;font-size:.8em;color:var(--mute);line-height:1.25;min-width:0}
+.chip{display:inline-block;border-radius:.4em;padding:0 .3em;margin:0 .3em 0 0;font-weight:800;font-size:.95em;border:.1em solid currentColor;white-space:nowrap}
 .t-D{color:var(--ok)}.t-P{color:var(--warn)}.t-I,.t-S{color:var(--mute)}
-.age{font-weight:800;white-space:nowrap}.age.w{color:var(--warn)}.age.l{color:var(--bad)}
-.tile.slow{box-shadow:inset .35em 0 0 var(--warn)}.tile.late{box-shadow:inset .35em 0 0 var(--bad)}
-.tile.arm{background:var(--yel)}.tile.arm .meta{color:var(--ink)}
+.age{font-weight:800;white-space:nowrap;color:var(--ink)}.age.w{color:var(--warn)}.age.l{color:var(--bad)}
+.tile.slow{border-color:var(--warn);box-shadow:inset .4em 0 0 var(--warn)}.tile.late{border-color:var(--bad);box-shadow:inset .4em 0 0 var(--bad);background:#fdeceb}
+.tile.arm{background:var(--yel)}.tile.arm .meta{color:var(--ink)}.tile:focus{outline:.2em solid var(--yel);outline-offset:.1em}
 .empty{padding:3em .8em;text-align:center;color:var(--mute);border:.12em dashed var(--line);border-radius:.8em;font-size:1.2em}
 .pair{background:#fff7df;border-bottom:.12em solid var(--yel);padding:.5em .8em;margin:0 0 .5em;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-flex-wrap:wrap;flex-wrap:wrap;font-size:.95em}
 .pair>*{margin-right:.6em}.pair input{font:inherit;font-weight:800;width:6em;padding:.2em .4em;letter-spacing:.2em}
@@ -77,14 +74,13 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   <div class="brand">ITEMS<small id="sub">Babai Screens</small></div>
   <span id="types" role="group" aria-label="Order type"></span>
   <span class="sp"></span>
-  <button class="mini" id="grp">Group: Category</button>
-  <button class="mini" id="cl">Columns: Auto</button>
-  <button class="mini" id="srt">Sort: Oldest</button>
-  <button class="mini" id="gear" aria-label="Choose items">⚙ Choose items</button>
+  <button class="mini" id="grp">By category</button>
+  <button class="mini" id="cl">Cols: Auto</button>
+  <button class="mini" id="srt">Oldest</button>
+  <button class="mini" id="gear" aria-label="Choose items">⚙ Items</button>
   <span class="clk" id="clock"></span>
 </div>
 <div class="pair" id="pair" hidden>🔒 Pair this screen once to mark dishes made: <input id="pin" type="password" inputmode="numeric" placeholder="Console PIN" aria-label="Console PIN"><button id="pairbtn">Pair</button><span class="msg" id="pmsg" role="status"></span></div>
-<p class="sum" id="sum"></p>
 <div id="board"></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -102,6 +98,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
       <label><input type="checkbox" id="ktap"> Tap a dish twice to mark it made</label>
       <label>Amber after <input type="number" id="kamb" min="1" max="60"> min</label>
       <label>Red after <input type="number" id="kred" min="1" max="90"> min</label>
+      <label>Ignore orders older than <input type="number" id="kold" min="0" max="48"> h (0 = show all)</label>
     </div>
     <div class="bd"><div class="cats" id="cats"></div><div class="its" id="its"></div></div>
     <footer><span id="cnt"></span><button class="go" id="save">Save and update</button></footer>
@@ -113,7 +110,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var CH = { I: "Dine in", D: "Delivery", P: "Pick up", S: "Self service" }, ORDER = ["I", "D", "P", "S"];
-  var KC = { types: ORDER.slice(), off: {}, group: true, old: true, cols: 0, tap: true, amber: 8, red: 15 };
+  var KC = { types: ORDER.slice(), off: {}, group: true, old: true, cols: 0, tap: true, amber: 8, red: 15, maxh: 0 };
   try { var sv = JSON.parse(BS.store("bs.items") || "null"); if (sv) for (var k in sv) KC[k] = sv[k]; } catch (e) {}
   function save() { BS.store("bs.items", JSON.stringify(KC)); }
   var D = { cards: [] }, MENU = [], SEEN = {}, lastOk = Date.now(), paired = false, pend = {}, ARM = { n: null, t: null }, pg = 0, pages = 1;
@@ -138,7 +135,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   function agg() {
     var m = {};
     D.cards.forEach(function (c) {
-      if (KC.types.indexOf(c.ch) < 0) return;
+      if (KC.types.indexOf(c.ch) < 0 || stale(c)) return;
       c.i.forEach(function (it) {
         var n = String(it.n || "").replace(/^\s+|\s+$/g, "");
         if (!n || it.r || pend[it.id] || KC.off[n]) return;
@@ -153,64 +150,56 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   }
   function typeCounts() {
     var t = { I: 0, D: 0, P: 0, S: 0 };
-    D.cards.forEach(function (c) { c.i.forEach(function (it) { var n = String(it.n || "").replace(/^\s+|\s+$/g, ""); if (n && !it.r && !pend[it.id] && !KC.off[n] && t[c.ch] != null) t[c.ch] += it.q; }); });
+    D.cards.forEach(function (c) { if (stale(c)) return; c.i.forEach(function (it) { var n = String(it.n || "").replace(/^\s+|\s+$/g, ""); if (n && !it.r && !pend[it.id] && !KC.off[n] && t[c.ch] != null) t[c.ch] += it.q; }); });
     return t;
   }
+  function stale(c) { return KC.maxh > 0 && BS.since(c.c, true) >= KC.maxh * 3600; }
   function mins(at) { return Math.floor(BS.since(at, true) / 60); }
   function tile(r) {
     var m = mins(r.at), cl = m >= KC.red ? " late" : m >= KC.amber ? " slow" : "", armed = ARM.n === r.n;
     var chips = ORDER.filter(function (t) { return r.T[t]; }).map(function (t) { return '<span class="chip t-' + t + '">' + CH[t] + " " + num(r.T[t]) + "</span>"; }).join("");
-    return '<button class="tile' + cl + (armed ? " arm" : "") + '" data-n="' + BS.esc(r.n) + '"><span class="nm">' + BS.esc(r.n) + '</span><span class="ql">' + num(r.q) + '</span><span class="meta">' +
-      (armed ? "TAP AGAIN: mark " + num(r.q) + " made" : chips + '<span class="age ' + (m >= KC.red ? "l" : m >= KC.amber ? "w" : "") + '">oldest ' + m + " min</span>") + "</span></button>";
+    return '<div class="tile' + cl + (armed ? " arm" : "") + '" role="button" tabindex="0" data-n="' + BS.esc(r.n) + '">' + (KC.group ? '<span class="cat">' + BS.esc(r.c) + "</span>" : "") +
+      '<span class="nm">' + BS.esc(r.n) + '</span><span class="ql">' + num(r.q) + '</span><span class="meta">' +
+      (armed ? "TAP AGAIN: mark " + num(r.q) + " made" : chips + '<span class="age ' + (m >= KC.red ? "l" : m >= KC.amber ? "w" : "") + '">' + m + " min</span>") + "</span></div>";
   }
-  function build(list) {
-    var out = "";
-    if (!KC.group) out = list.map(function (r) { return '<div class="cd">' + tile(r) + "</div>"; }).join("");
-    else {
-      var by = {}, order = [];
-      list.forEach(function (r) { if (!by[r.c]) { by[r.c] = []; order.push(r.c); } by[r.c].push(r); });
-      order.sort();
-      order.forEach(function (c) {
-        var q = by[c].reduce(function (s, r) { return s + r.q; }, 0);
-        out += '<h2 class="ch">' + BS.esc(c) + "<span>" + num(q) + "</span></h2>" + by[c].map(function (r) { return '<div class="cd">' + tile(r) + "</div>"; }).join("");
-      });
-    }
-    return '<div class="mc">' + out + "</div>";
-  }
+  function build(list, c) { return '<div class="gr" style="grid-template-columns:repeat(' + c + ',minmax(0,1fr))">' + list.map(tile).join("") + "</div>"; }
 
-  // ---- fit: the biggest text at which every dish is on the screen without scrolling
-  function fits(bd) { return bd.scrollHeight <= bd.clientHeight + 1; }
+  // ---- fit: every dish is one equal card in a grid that fills the board; find the columns and the biggest text where nothing is cut off
+  function gapPx() { return Math.max(4, (parseFloat(document.body.style.fontSize) || 16) * .35); }
+  function setf(bd, gr, f, rows) {
+    var g = gapPx(), H = bd.clientHeight, rh = Math.min((H - (rows - 1) * g) / rows, f * 5.4);
+    bd.style.fontSize = f + "px"; gr.style.gridGap = g + "px"; gr.style.gap = g + "px"; gr.style.gridAutoRows = rh + "px";
+  }
+  function ok(gr) { var t = gr.children; for (var i = 0; i < t.length; i++) if (t[i].scrollHeight > t[i].clientHeight + 1 || t[i].scrollWidth > t[i].clientWidth + 1) return false; return true; }
   function best(bd, list, c, MIN, MAX) {
-    var hi = Math.min(MAX, window.innerWidth / c / 11); if (hi < MIN) return 0;
-    document.documentElement.style.setProperty("--cols", c); bd.innerHTML = build(list);
-    bd.style.fontSize = hi + "px"; if (fits(bd)) return hi;
-    bd.style.fontSize = MIN + "px"; if (!fits(bd)) return 0;
+    bd.innerHTML = build(list, c); var gr = bd.firstChild, rows = Math.ceil(list.length / c), hi = MAX;
+    setf(bd, gr, hi, rows); if (ok(gr)) return hi;
+    setf(bd, gr, MIN, rows); if (!ok(gr)) return 0;
     var lo = MIN, h = hi;
-    for (var i = 0; i < 9; i++) { var m = (lo + h) / 2; bd.style.fontSize = m + "px"; if (fits(bd)) lo = m; else h = m; }
-    return lo;
+    for (var i = 0; i < 9; i++) { var m = (lo + h) / 2; setf(bd, gr, m, rows); if (ok(gr)) lo = m; else h = m; }
+    setf(bd, gr, lo, rows); return lo;
   }
   function draw() {
     var f = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-n");
     var tc = typeCounts();
     $("types").innerHTML = ORDER.map(function (t) { return '<button class="ty" data-t="' + t + '" aria-pressed="' + (KC.types.indexOf(t) >= 0) + '">' + CH[t] + " <b>" + num(tc[t]) + "</b></button>"; }).join("");
     var a = agg(), tot = a.reduce(function (s, r) { return s + r.q; }, 0), bd = $("board");
-    $("sum").textContent = num(tot) + " to make · " + a.length + " dishes";
-    $("sub").textContent = KC.types.length === 4 ? "All order types" : KC.types.map(function (t) { return CH[t]; }).join(", ");
-    $("grp").textContent = "Group: " + (KC.group ? "Category" : "One list"); $("srt").textContent = "Sort: " + (KC.old ? "Oldest" : "Most qty");
-    if (!a.length) { bd.style.fontSize = ""; bd.innerHTML = '<div class="empty">' + (D.cards.length ? "Nothing to make for this screen." : "No open orders.") + "</div>"; $("cl").textContent = "Columns: " + (KC.cols || "Auto"); return; }
-    var base = parseFloat(document.body.style.fontSize) || 16, MAX = base * 1.7, MIN = Math.max(9, base * .6);
-    var cs = KC.cols ? [KC.cols] : [2, 3, 4, 5, 6], bc = 0, bf = 0;
-    cs.forEach(function (c) { var s = best(bd, a, c, MIN, MAX); if (s > bf + .5) { bf = s; bc = c; } });
+    if (KC.group) a.sort(function (x, y) { return x.c < y.c ? -1 : x.c > y.c ? 1 : (KC.old ? x.at - y.at : y.q - x.q); });
+    var sub = num(tot) + " to make · " + a.length + " dishes · " + (KC.types.length === 4 ? "all types" : KC.types.map(function (t) { return CH[t]; }).join(", "));
+    $("grp").textContent = KC.group ? "By category" : "One list"; $("srt").textContent = KC.old ? "Oldest" : "Most qty";
+    if (!a.length) { bd.style.fontSize = ""; $("sub").textContent = sub; bd.innerHTML = '<div class="empty">' + (D.cards.length ? "Nothing to make for this screen." : "No open orders.") + "</div>"; $("cl").textContent = "Cols: " + (KC.cols || "Auto"); return; }
+    var base = parseFloat(document.body.style.fontSize) || 16, MAX = base * 1.9, MIN = Math.max(10, base * .7);
+    var cs = KC.cols ? [KC.cols] : [1, 2, 3, 4, 5, 6, 7, 8], bc = 0, bf = 0;
+    cs.forEach(function (c) { if (c > a.length) return; var s = best(bd, a, c, MIN, MAX); if (s > bf + .5) { bf = s; bc = c; } });
     pages = 1;
     if (!bf) { // too many dishes to read on one screen: oldest first, split into pages that flip by themselves
-      var c2 = KC.cols || Math.max(2, Math.min(6, Math.floor(window.innerWidth / (MIN * 11)))), k = a.length;
+      var c2 = KC.cols || Math.max(3, Math.min(8, Math.floor(window.innerWidth / (MIN * 12)))), k = a.length;
       while (k > 1 && !best(bd, a.slice(0, k), c2, MIN, MAX)) k--;
       pages = Math.ceil(a.length / k); pg = pg % pages;
       a = a.slice(pg * k, pg * k + k); bc = c2; bf = best(bd, a, c2, MIN, MAX) || MIN;
-      $("sum").textContent += " · page " + (pg + 1) + " of " + pages + " (oldest first, flips every 10 s)";
-    }
-    document.documentElement.style.setProperty("--cols", bc); bd.innerHTML = build(a); bd.style.fontSize = bf + "px";
-    $("cl").textContent = "Columns: " + (KC.cols || "Auto (" + bc + ")");
+      sub += " · page " + (pg + 1) + "/" + pages;
+    } else best(bd, a, bc, MIN, MAX);
+    $("sub").textContent = sub; $("cl").textContent = "Cols: " + (KC.cols || "Auto (" + bc + ")");
     if (f) { var t = bd.querySelectorAll(".tile"); for (var i = 0; i < t.length; i++) if (t[i].getAttribute("data-n") === f) { t[i].focus(); break; } }
   }
 
@@ -238,6 +227,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
     if (ARM.n === n) { ARM.n = null; made(n); return; }
     ARM.n = n; ARM.t = setTimeout(function () { ARM.n = null; draw(); }, 4000); draw();
   });
+  $("board").addEventListener("keydown", function (e) { if ((e.keyCode === 13 || e.keyCode === 32) && e.target.className.indexOf("tile") >= 0) { e.preventDefault(); e.target.click(); } });
   $("types").addEventListener("click", function (e) {
     var b = e.target.closest(".ty"); if (!b) return; var t = b.getAttribute("data-t"), i = KC.types.indexOf(t);
     if (i >= 0) KC.types.splice(i, 1); else KC.types.push(t);
@@ -280,7 +270,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
     DR = {}; for (var n in KC.off) if (KC.off[n]) DR[n] = 1;
     cat = catalog(); if (!cat.filter(function (c) { return c.name === cur; }).length) cur = cat.length ? cat[0].name : "";
     var ts = document.querySelectorAll("#adv [name=kt]"); for (var i = 0; i < ts.length; i++) ts[i].checked = KC.types.indexOf(ts[i].value) >= 0;
-    $("ktap").checked = KC.tap; $("kamb").value = KC.amber; $("kred").value = KC.red;
+    $("ktap").checked = KC.tap; $("kamb").value = KC.amber; $("kred").value = KC.red; $("kold").value = KC.maxh || 0;
     dcats(); dits(); dcount(); $("ov").hidden = false;
     var f = $("cats").querySelector("button"); if (f) f.focus();
   }
@@ -295,7 +285,7 @@ button:focus,.it input:focus,.adv input:focus,.cats button:focus{outline:.2em so
   $("close").onclick = function () { $("ov").hidden = true; };
   $("save").onclick = function () {
     KC.off = DR; KC.types = [].map.call(document.querySelectorAll("#adv [name=kt]:checked"), function (r) { return r.value; });
-    KC.tap = $("ktap").checked; KC.amber = +$("kamb").value || 8; KC.red = +$("kred").value || 15;
+    KC.tap = $("ktap").checked; KC.amber = +$("kamb").value || 8; KC.red = +$("kred").value || 15; KC.maxh = Math.max(0, +$("kold").value || 0);
     save(); $("ov").hidden = true; draw();
   };
   window.babaiBack = function () { if (!$("ov").hidden) { $("ov").hidden = true; return true; } return false; };
