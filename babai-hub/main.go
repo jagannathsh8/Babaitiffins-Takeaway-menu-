@@ -33,7 +33,7 @@ import (
 )
 
 const (
-	version     = "4.24"
+	version     = "4.25"
 	defaultPort = 8790
 	defaultPage = "https://babaidosa.netlify.app/"
 )

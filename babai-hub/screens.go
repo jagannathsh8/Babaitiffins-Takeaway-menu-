@@ -524,6 +524,9 @@ func kitchenCards(kots []Kot) ([]kitchenCard, []string) {
 		} else {
 			c.KotN = tokenLabel(k)
 		}
+		if k.Token > 0 && c.Ch == "D" && isGoSelf(brandOf(k)) { // 4.25: GoSelf shows its KOT token as on its slip: K 25
+			c.KotN = "K " + fmt.Sprint(k.Token)
+		}
 		if c.Ch == "D" {
 			c.App, c.L4 = brandOf(k), last4Of(k.POID) // 4.22: no slot, the last 4 as on the slip
 		}
@@ -723,4 +726,9 @@ func handleScreenPhoto(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	http.NotFound(w, r)
+}
+
+// isGoSelf: the Go Self Serve brand (its KOT token is shown as "K 25", as printed on its slip).
+func isGoSelf(brand string) bool {
+	return strings.Contains(strings.ToLower(strings.ReplaceAll(brand, " ", "")), "goself")
 }

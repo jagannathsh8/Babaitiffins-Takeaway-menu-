@@ -306,6 +306,7 @@ final class DosaBoard {
             if ("D".equals(ch)) {
                 String l4 = c.optString("l4", "");
                 tok = (app.isEmpty() ? "" : app.substring(0, 1).toUpperCase(Locale.US) + " ") + (l4.isEmpty() ? tok : l4);
+                if (goSelf(app) && c.optString("kn", "").matches("\\d+")) tok = "K " + c.optString("kn"); // GoSelf: its KOT token as on its slip (K 25)
             }
             out.add(new BoardModel.Order(c.optLong("k"), tok, created, allReady, false, items));
             } catch (Throwable t) {
@@ -357,5 +358,10 @@ final class DosaBoard {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** The Go Self Serve brand: its token is shown as on its KOT slip ("K 25"). */
+    static boolean goSelf(String app) {
+        return app != null && app.toLowerCase(Locale.US).replace(" ", "").contains("goself");
     }
 }
