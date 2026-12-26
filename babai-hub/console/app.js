@@ -1121,7 +1121,7 @@ VIEWS.speaker = {
   html: function () {
     return '<div class="panel"><div class="hd"><h2>Speaker calls</h2><span class="sub">Calls the dosa tokens on the speaker plugged into this PC</span></div>' +
       '<div class="row" style="gap:8px;align-items:center"><label class="help">Call ready tokens on this PC\'s speaker</label><button class="sw" role="switch" id="spksw" aria-checked="false"></button><button class="btn" id="spktest">Test call</button></div>' +
-      '<p class="help">Dine-in dosa tokens only (the same tokens as the Dosa board). Says "Token 2 4 0 1, dosa ready. Kindly collect." when a token turns ready, and again at 1, 2, 4 and 5 minutes while it is still waiting. Uses the Windows voice (the tray icon must be running). Switching on never calls tokens that are already ready.</p>' +
+      '<p class="help">Dine-in dosa tokens only (the same tokens as the Dosa board). Says "Token 2 4 0 1, dosa ready." when a token turns ready, and repeats the same call at 1, 2, 4 and 5 minutes while it is still waiting. Uses the Windows voice (the tray icon must be running). Switching on never calls tokens that are already ready.</p>' +
       '<p class="msg" id="spkmsg"></p></div>';
   },
   init: function () {

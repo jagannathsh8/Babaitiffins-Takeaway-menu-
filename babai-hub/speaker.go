@@ -1,8 +1,8 @@
 package main
 
 // 4.26: dosa calls on this PC's speaker. The Console already knows when a dine-in dosa token turns
-// ready (the token board); with "Speaker calls" on it says "Token 2 4 0 1, dosa ready. Kindly
-// collect." on the speaker plugged into this PC, and again (reminders) at 1, 2, 4 and 5 minutes
+// ready (the token board); with "Speaker calls" on it says "Token 2 4 0 1, dosa ready." on the
+// speaker plugged into this PC, and repeats the same call at 1, 2, 4 and 5 minutes
 // while the token is still ready. Dine-in dosa tokens only: that is all the board holds.
 // The worker plans the calls; the tray agent (the user's session, which owns the sound card)
 // fetches them from /window/speak and speaks them with the Windows voice.
@@ -119,8 +119,8 @@ func joinTokens(ls []string) string {
 	return strings.Join(p[:len(p)-1], ", ") + " and " + p[len(p)-1]
 }
 
-func freshCall(ls []string) string  { return "Token " + joinTokens(ls) + ", dosa ready. Kindly collect." }
-func remindCall(ls []string) string { return "Reminder. Token " + joinTokens(ls) + ", your dosa is waiting at the counter." }
+func freshCall(ls []string) string  { return "Token " + joinTokens(ls) + ", dosa ready." }
+func remindCall(ls []string) string { return freshCall(ls) } // a repeat is the same call: no "reminder", nothing added
 
 func chunk3(ls []string) [][]string {
 	var out [][]string

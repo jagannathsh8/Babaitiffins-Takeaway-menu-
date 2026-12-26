@@ -45,13 +45,13 @@ func TestSpeakPlan(t *testing.T) {
 }
 
 func TestSpokenCalls(t *testing.T) {
-	if got := freshCall([]string{"2401"}); got != "Token 2 4 0 1, dosa ready. Kindly collect." {
+	if got := freshCall([]string{"2401"}); got != "Token 2 4 0 1, dosa ready." {
 		t.Fatal(got)
 	}
-	if got := freshCall([]string{"K 25", "T4", "#37"}); got != "Token K 2 5, table 4 and 3 7, dosa ready. Kindly collect." {
+	if got := freshCall([]string{"K 25", "T4", "#37"}); got != "Token K 2 5, table 4 and 3 7, dosa ready." {
 		t.Fatal(got)
 	}
-	if got := remindCall([]string{"12"}); got != "Reminder. Token 1 2, your dosa is waiting at the counter." {
+	if got := remindCall([]string{"12"}); got != "Token 1 2, dosa ready." {
 		t.Fatal(got)
 	}
 }
