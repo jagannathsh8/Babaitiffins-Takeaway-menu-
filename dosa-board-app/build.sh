@@ -8,8 +8,8 @@
 # signed with the same key, or the TVs refuse it.
 set -euo pipefail
 TOOLS=$(realpath "$1"); HERE=$(cd "$(dirname "$0")" && pwd)
-VERSION_CODE=13
-VERSION_NAME=1.12
+VERSION_CODE=14
+VERSION_NAME=1.13
 KS="${BS_KS:-$HERE/../babai-screens/keystore/babai-screens.p12}"; KS_PASS="${BS_KS_PASS:-babai-screens}" # the signing key: never in git
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 CP_TOOLS="$TOOLS/lib/*"
@@ -27,6 +27,7 @@ mkdir -p "$WORK/proj"
 sed -e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$VERSION_CODE\"/" -e "s/android:versionName=\"[^\"]*\"/android:versionName=\"$VERSION_NAME\"/" "$HERE/AndroidManifest.xml" > "$WORK/proj/AndroidManifest.xml"
 cp -r "$HERE/../babai-screens/res" "$WORK/proj/res"
 mkdir -p "$WORK/proj/assets" && cp -r "$BOARD/assets/babai_board" "$WORK/proj/assets/" # the board's fonts (OFL) and pictures
+cp -r "$HERE/voice" "$WORK/proj/assets/voice" # the call clips (words, digits, letters) for a TV with no voice engine
 cat > "$WORK/proj/apktool.yml" <<YML
 version: 2.10.0
 apkFileName: BabaiDosaBoard.apk
@@ -43,6 +44,7 @@ versionInfo:
   versionCode: $VERSION_CODE
   versionName: $VERSION_NAME
 doNotCompress:
+- wav
 - png
 - resources.arsc
 YML
