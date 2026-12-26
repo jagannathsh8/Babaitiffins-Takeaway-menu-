@@ -53,6 +53,7 @@ func runAgent(show bool) {
 	defer windows.CloseHandle(h)
 	agentWantFirst = true
 	go agentKeyScanLoop(defaultPort)
+	go agentSpeakLoop(defaultPort)
 	systray.Run(agentReady, func() {})
 }
 

@@ -37,7 +37,7 @@ var AREAS = { // 4.16: five areas
   printing: { label: "Printing", items: [["kotprint", "Printers"]], open: true },
   screens: { label: "Screens", items: [["screensapps", "Screens & apps"]], open: true },
   metrics: { label: "Metrics", items: [["cx", "CX metrics"], ["ops", "Ops metrics"]], open: true },
-  setup: { label: "Setup", items: [["petpooja", "Petpooja"], ["scanners", "Scanners"], ["packrules", "Packing rules"], ["customers", "Customers' page"], ["sources", "Connections"], ["pc", "This PC"], ["metrics", "Day report"]] }
+  setup: { label: "Setup", items: [["petpooja", "Petpooja"], ["scanners", "Scanners"], ["packrules", "Packing rules"], ["speaker", "Speaker calls"], ["customers", "Customers' page"], ["sources", "Connections"], ["pc", "This PC"], ["metrics", "Day report"]] }
 };
 var HUBFRAME = { petpooja: "pp,fb,raw", customers: "qr,dishes" };
 var S = null, offset = 0, area = LS.get("area", "today"), tab = null, loop = null, counts = {};
@@ -1114,6 +1114,30 @@ VIEWS.keyscan = {
     getJ("/console/api/keyscan").then(function (d) {
       var sw = $("keysw"); if (sw) sw.setAttribute("aria-checked", d.on ? "true" : "false");
     }).catch(function () {});
+  },
+  every: 5000
+};
+VIEWS.speaker = {
+  html: function () {
+    return '<div class="panel"><div class="hd"><h2>Speaker calls</h2><span class="sub">Calls the dosa tokens on the speaker plugged into this PC</span></div>' +
+      '<div class="row" style="gap:8px;align-items:center"><label class="help">Call ready tokens on this PC\'s speaker</label><button class="sw" role="switch" id="spksw" aria-checked="false"></button><button class="btn" id="spktest">Test call</button></div>' +
+      '<p class="help">Dine-in dosa tokens only (the same tokens as the Dosa board). Says "Token 2 4 0 1, dosa ready. Kindly collect." when a token turns ready, and again at 1, 2, 4 and 5 minutes while it is still waiting. Uses the Windows voice (the tray icon must be running). Switching on never calls tokens that are already ready.</p>' +
+      '<p class="msg" id="spkmsg"></p></div>';
+  },
+  init: function () {
+    $("spksw").onclick = function () {
+      var sw = this, on = sw.getAttribute("aria-checked") !== "true";
+      post("/console/api/speaker", { on: on }).then(function (r) {
+        $("spkmsg").textContent = r.msg; $("spkmsg").className = "msg " + (r.ok ? "ok" : "bad");
+        if (r.ok) sw.setAttribute("aria-checked", on ? "true" : "false");
+      });
+    };
+    $("spktest").onclick = function () {
+      post("/console/api/speaker", { test: true }).then(function (r) { $("spkmsg").textContent = r.msg; $("spkmsg").className = "msg " + (r.ok ? "ok" : "bad"); });
+    };
+  },
+  load: function () {
+    getJ("/console/api/speaker").then(function (d) { var sw = $("spksw"); if (sw) sw.setAttribute("aria-checked", d.on ? "true" : "false"); }).catch(function () {});
   },
   every: 5000
 };

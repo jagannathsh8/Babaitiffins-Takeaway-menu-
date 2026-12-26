@@ -42,6 +42,7 @@ func consoleRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/window/ping", localOnly(handleWindowPing))
 	mux.HandleFunc("/window/state", localOnly(handleWindowState))
 	mux.HandleFunc("/window/scan", localOnly(handleWindowScan))
+	mux.HandleFunc("/window/speak", localOnly(handleWindowSpeak))
 
 	// Bridge Print area: no PIN
 	mux.HandleFunc("/console/api/state", localOnly(handleConsoleState))
@@ -70,6 +71,7 @@ func consoleRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/console/api/zoom", localOnly(handleZoom))
 	mux.HandleFunc("/console/api/packrules", localOnly(pinnedAPI(handlePackRules)))
 	mux.HandleFunc("/console/api/keyscan", localOnly(pinnedAPI(handleKeyScanAPI)))
+	mux.HandleFunc("/console/api/speaker", localOnly(pinnedAPI(handleSpeakerAPI)))
 	// Hub and Data areas: PIN
 	mux.HandleFunc("/console/api/metrics", localOnly(pinnedAPI(handleMetrics)))
 	mux.HandleFunc("/console/api/window", localOnly(pinnedAPI(handleWindowSetting)))

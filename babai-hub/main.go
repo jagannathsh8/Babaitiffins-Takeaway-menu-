@@ -33,7 +33,7 @@ import (
 )
 
 const (
-	version     = "4.25"
+	version     = "4.26"
 	defaultPort = 8790
 	defaultPage = "https://babaidosa.netlify.app/"
 )
@@ -63,6 +63,7 @@ type Config struct {
 	Voice        string            `json:"voice,omitempty"`      // Windows voice for the screens' calls ("" = default)
 	PackRules    []PackRule        `json:"packRules,omitempty"`  // 4.23: auto-add accompaniments to KOT slips
 	KeyScan      bool              `json:"keyScan,omitempty"`    // 4.23: global keyboard hook for HID scanners
+	Speaker      bool              `json:"speaker,omitempty"`    // 4.26: dosa calls on this PC's speaker (dine-in tokens)
 	Zoom         int               `json:"zoom,omitempty"`       // 4.23: dispatch card zoom 50-150 (0 = 100%)
 }
 
@@ -134,6 +135,7 @@ func runWorker() {
 	go metricsLoop()
 	go comScanLoop()
 	go keyScanLoop()
+	go speakerLoop()
 	go directWaitLoop()   // 4.22: slips waiting for a printer print when it answers
 	go lanWatch()         // network printers follow their printer when its IP changes (4.18)
 	go keepAwake()        // the PC never sleeps while the Console runs (the display may)
