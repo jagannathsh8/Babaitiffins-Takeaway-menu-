@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -132,6 +133,36 @@ func chunk3(ls []string) [][]string {
 	return out
 }
 
+// psPickVoice: use $env:BABAI_VOICE if set; else the best installed voice: a female English (India)
+// voice (Heera, Neerja...), then Hindi (India) female, then any female English, then the default.
+const psPickVoice = `$v = $null; if ($env:BABAI_VOICE) { try { $s.SelectVoice($env:BABAI_VOICE); $v = 1 } catch {} }; ` +
+	`if (-not $v) { $all = @($s.GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object { $_.VoiceInfo }); ` +
+	`$f = @($all | Where-Object { $_.Gender -eq 'Female' }); ` +
+	`$pick = ($f | Where-Object { $_.Culture.Name -eq 'en-IN' } | Select-Object -First 1); ` +
+	`if (-not $pick) { $pick = ($f | Where-Object { $_.Culture.Name -like 'hi-*' } | Select-Object -First 1) }; ` +
+	`if (-not $pick) { $pick = ($f | Where-Object { $_.Culture.Name -like 'en-*' } | Select-Object -First 1) }; ` +
+	`if ($pick) { try { $s.SelectVoice($pick.Name) } catch {} } }; `
+
+// voiceList: the voices installed on this PC ("Name|culture|gender"), for the picker.
+func voiceList() []string {
+	if runtime.GOOS != "windows" {
+		return nil
+	}
+	ps := `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ` +
+		`$s.GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object { $i = $_.VoiceInfo; $i.Name + '|' + $i.Culture.Name + '|' + $i.Gender }`
+	out, err := hiddenCmd("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps).Output()
+	if err != nil {
+		return nil
+	}
+	var l []string
+	for _, ln := range strings.Split(strings.ReplaceAll(string(out), "\r", ""), "\n") {
+		if strings.Count(ln, "|") == 2 {
+			l = append(l, strings.TrimSpace(ln))
+		}
+	}
+	return l
+}
+
 var (
 	spkMu    sync.Mutex
 	spkQueue []string
@@ -186,12 +217,16 @@ func handleWindowSpeak(w http.ResponseWriter, r *http.Request) {
 	q := spkQueue
 	spkQueue = nil
 	spkMu.Unlock()
-	writeJSON(w, map[string]any{"say": q, "voice": voiceText(getConfig().Voice)})
+	writeJSON(w, map[string]any{"say": q, "voice": strings.TrimSpace(getConfig().Voice)})
 }
 
 func handleSpeakerAPI(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
-		writeJSON(w, map[string]any{"on": getConfig().Speaker})
+		out := map[string]any{"on": getConfig().Speaker, "voice": getConfig().Voice}
+		if r.URL.Query().Get("voices") != "" {
+			out["voices"] = voiceList()
+		}
+		writeJSON(w, out)
 		return
 	}
 	if !fromOwnPage(r) {
@@ -199,11 +234,23 @@ func handleSpeakerAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		On   *bool `json:"on"`
-		Test bool  `json:"test"`
+		On    *bool   `json:"on"`
+		Test  bool    `json:"test"`
+		Voice *string `json:"voice"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4<<10)).Decode(&in); err != nil {
 		reply(w, false, "Couldn't read.")
+		return
+	}
+	if in.Voice != nil {
+		c := getConfig()
+		c.Voice = strings.TrimSpace(*in.Voice)
+		if err := saveConfig(c); err != nil {
+			reply(w, false, "Couldn't save: "+err.Error())
+			return
+		}
+		speakEnqueue(freshCall([]string{"K 25"}))
+		reply(w, true, "Voice saved. Playing a test call.")
 		return
 	}
 	if in.Test {

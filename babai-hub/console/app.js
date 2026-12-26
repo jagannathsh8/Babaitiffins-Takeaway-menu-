@@ -1121,7 +1121,8 @@ VIEWS.speaker = {
   html: function () {
     return '<div class="panel"><div class="hd"><h2>Speaker calls</h2><span class="sub">Calls the dosa tokens on the speaker plugged into this PC</span></div>' +
       '<div class="row" style="gap:8px;align-items:center"><label class="help">Call ready tokens on this PC\'s speaker</label><button class="sw" role="switch" id="spksw" aria-checked="false"></button><button class="btn" id="spktest">Test call</button></div>' +
-      '<p class="help">Dine-in dosa tokens only (the same tokens as the Dosa board). Says "Token 2 4 0 1, dosa ready." when a token turns ready, and repeats the same call at 1, 2, 4 and 5 minutes while it is still waiting. Uses the Windows voice (the tray icon must be running). Switching on never calls tokens that are already ready.</p>' +
+      '<div class="row" style="gap:8px;align-items:center;margin-top:8px"><label class="help">Voice</label><select id="spkvoice"><option value="">Automatic (best young lady Indian-English voice on this PC)</option></select><button class="btn" id="spkvtest">Use &amp; listen</button></div>' +
+      '<p class="help">Dine-in dosa tokens only (the same tokens as the Dosa board). Says "Token 2 4 0 1, dosa ready." when a token turns ready, and repeats the same call at 1, 2, 4 and 5 minutes while it is still waiting. Uses a Windows voice (the tray icon must be running). Pick the voice below; if no Indian-English voice is installed, add one in Windows: Settings → Time & Language → Speech → Add voices (English India). Switching on never calls tokens that are already ready.</p>' +
       '<p class="msg" id="spkmsg"></p></div>';
   },
   init: function () {
@@ -1132,6 +1133,17 @@ VIEWS.speaker = {
         if (r.ok) sw.setAttribute("aria-checked", on ? "true" : "false");
       });
     };
+    $("spkvtest").onclick = function () {
+      post("/console/api/speaker", { voice: $("spkvoice").value }).then(function (r) { $("spkmsg").textContent = r.msg; $("spkmsg").className = "msg " + (r.ok ? "ok" : "bad"); });
+    };
+    getJ("/console/api/speaker?voices=1").then(function (d) {
+      var sel = $("spkvoice"); if (!sel) return;
+      (d.voices || []).forEach(function (v) {
+        var p = v.split("|"), o = document.createElement("option");
+        o.value = p[0]; o.textContent = p[0] + " — " + p[1] + ", " + p[2].toLowerCase(); sel.appendChild(o);
+      });
+      sel.value = d.voice || "";
+    }).catch(function () {});
     $("spktest").onclick = function () {
       post("/console/api/speaker", { test: true }).then(function (r) { $("spkmsg").textContent = r.msg; $("spkmsg").className = "msg " + (r.ok ? "ok" : "bad"); });
     };

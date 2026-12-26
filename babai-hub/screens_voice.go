@@ -67,7 +67,7 @@ func makeVoice(dir, path, voice, text string) error {
 	tmp := path + ".part.wav"
 	// text and voice go in through the environment, never into the script
 	ps := `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ` +
-		`if ($env:BABAI_VOICE) { try { $s.SelectVoice($env:BABAI_VOICE) } catch {} }; $s.Rate = -1; ` +
+		psPickVoice + `$s.Rate = -1; ` +
 		`$s.SetOutputToWaveFile($env:BABAI_OUT); $s.Speak($env:BABAI_TEXT); $s.Dispose()`
 	cmd := hiddenCmd("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps)
 	cmd.Env = append(os.Environ(), "BABAI_TEXT="+text, "BABAI_VOICE="+voice, "BABAI_OUT="+tmp)

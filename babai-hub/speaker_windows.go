@@ -42,7 +42,7 @@ func agentSpeakLoop(port int) {
 
 func speakNow(text, voice string) error {
 	ps := `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ` +
-		`if ($env:BABAI_VOICE) { try { $s.SelectVoice($env:BABAI_VOICE) } catch {} }; $s.Rate = -1; ` +
+		psPickVoice + `$s.Rate = -1; $s.Volume = 100; ` +
 		`$s.SetOutputToDefaultAudioDevice(); $s.Speak($env:BABAI_TEXT); $s.Dispose()`
 	cmd := hiddenCmd("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps)
 	cmd.Env = append(os.Environ(), "BABAI_TEXT="+voiceText(text), "BABAI_VOICE="+voice)
